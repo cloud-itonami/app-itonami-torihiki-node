@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-torihiki-node
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.torihikinodeontology.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-torihiki-node")
+  (:iri-base "https://itonami.cloud/ns/torihiki-node-ontology#")
+
+  (class :torihiki-node-ontology/ValidatorSet
+    (:extends [:kotoba/Resource])
+    (:implements [:torihiki-node-ontology/DomainGovernedArtifact])
+    (:primary-key :torihiki-node-ontology/validatorSetId)
+    (:required [:torihiki-node-ontology/validatorSetId :torihiki-node-ontology/epochIndex :torihiki-node-ontology/memberCount :torihiki-node-ontology/quorumThreshold :torihiki-node-ontology/isActive :torihiki-node-ontology/activatedAt :torihiki-node-ontology/epochId :torihiki-node-ontology/hostId :torihiki-node-ontology/upgradeId :torihiki-node-ontology/evidenceId])
+    (:invariant "memberCount >= quorumThreshold AND quorumThreshold > 0")
+    (:meaning "Enforces that a validator set has a minimum quorum threshold and that member count never drops below the quorum."))
+
+  (class :torihiki-node-ontology/EpochRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:torihiki-node-ontology/DomainGovernedArtifact])
+    (:primary-key :torihiki-node-ontology/epochId)
+    (:required [:torihiki-node-ontology/epochId :torihiki-node-ontology/epochNumber :torihiki-node-ontology/startedAt :torihiki-node-ontology/endedAt :torihiki-node-ontology/handoffCompleted :torihiki-node-ontology/blockHeight])
+    (:invariant "For all consecutive epochs e_n and e_{n+1}: e_n.endedAt < e_{n+1}.startedAt")
+    (:meaning "Ensures epochs are strictly sequential and no two epochs overlap in time."))
+
+  (class :torihiki-node-ontology/BridgeSigner
+    (:extends [:kotoba/Resource])
+    (:implements [:torihiki-node-ontology/DomainGovernedArtifact])
+    (:primary-key :torihiki-node-ontology/bridgeSignerId)
+    (:required [:torihiki-node-ontology/bridgeSignerId :torihiki-node-ontology/signingKeyFingerprint :torihiki-node-ontology/relayEndpoint :torihiki-node-ontology/lastSignedAt :torihiki-node-ontology/isOperational :torihiki-node-ontology/chainId :torihiki-node-ontology/hostId])
+    (:invariant "isExecuted == true => approvalVotes >= quorumThreshold")
+    (:meaning "Requires that a governed upgrade cannot be marked executed unless it has sufficient validator approvals."))
+
+  (class :torihiki-node-ontology/GovernedUpgrade
+    (:extends [:kotoba/Resource])
+    (:implements [:torihiki-node-ontology/DomainGovernedArtifact])
+    (:primary-key :torihiki-node-ontology/upgradeId)
+    (:required [:torihiki-node-ontology/upgradeId :torihiki-node-ontology/targetVersion :torihiki-node-ontology/proposedAt :torihiki-node-ontology/approvedAt :torihiki-node-ontology/executedAt :torihiki-node-ontology/approvalVotes :torihiki-node-ontology/isExecuted])
+    (:invariant "No two EquivocationEvidence records share the same offendingValidatorId AND blockHeightA AND blockHeightB")
+    (:meaning "Prevents duplicate evidence filings for the same validator and block height pair."))
+
+  (class :torihiki-node-ontology/EquivocationEvidence
+    (:extends [:kotoba/Resource])
+    (:implements [:torihiki-node-ontology/DomainGovernedArtifact])
+    (:primary-key :torihiki-node-ontology/evidenceId)
+    (:required [:torihiki-node-ontology/evidenceId :torihiki-node-ontology/offendingValidatorId :torihiki-node-ontology/blockHeightA :torihiki-node-ontology/blockHeightB :torihiki-node-ontology/detectedAt :torihiki-node-ontology/isVerified])
+    (:invariant "isOperational == false => lastSignedAt is not updated")
+    (:meaning "Ensures a bridge signer cannot produce signatures while non-operational."))
+
+  (class :torihiki-node-ontology/OperatorHost
+    (:extends [:kotoba/Resource])
+    (:implements [:torihiki-node-ontology/DomainGovernedArtifact])
+    (:primary-key :torihiki-node-ontology/hostId)
+    (:required [:torihiki-node-ontology/hostId :torihiki-node-ontology/hostname :torihiki-node-ontology/deploymentUnit :torihiki-node-ontology/lastHealthCheckAt :torihiki-node-ontology/isHealthy :torihiki-node-ontology/nodeVersion])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A physical or virtual host running a torihiki peer node, tracked for deployment and health."))
+
+  (relation :torihiki-node-ontology/epochValidatorSet
+    (:from :torihiki-node-ontology/EpochRecord)
+    (:to :torihiki-node-ontology/ValidatorSet)
+    (:foreign-key :torihiki-node-ontology/epochId))
+
+  (relation :torihiki-node-ontology/hostValidatorSet
+    (:from :torihiki-node-ontology/OperatorHost)
+    (:to :torihiki-node-ontology/ValidatorSet)
+    (:foreign-key :torihiki-node-ontology/hostId))
+
+  (relation :torihiki-node-ontology/upgradeValidatorSet
+    (:from :torihiki-node-ontology/GovernedUpgrade)
+    (:to :torihiki-node-ontology/ValidatorSet)
+    (:foreign-key :torihiki-node-ontology/upgradeId))
+
+  (relation :torihiki-node-ontology/evidenceValidator
+    (:from :torihiki-node-ontology/EquivocationEvidence)
+    (:to :torihiki-node-ontology/ValidatorSet)
+    (:foreign-key :torihiki-node-ontology/evidenceId))
+
+  (relation :torihiki-node-ontology/hostBridgeSigner
+    (:from :torihiki-node-ontology/OperatorHost)
+    (:to :torihiki-node-ontology/BridgeSigner)
+    (:foreign-key :torihiki-node-ontology/hostId))
+
+  (action :torihiki-node-ontology/register-validator-set
+    (:target :torihiki-node-ontology/ValidatorSet)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Register a new validator set for an epoch, recording member count and quorum threshold."))
+
+  (action :torihiki-node-ontology/complete-epoch-handoff
+    (:target :torihiki-node-ontology/EpochRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark an epoch as having completed its validator set handoff to the next epoch."))
+
+  (action :torihiki-node-ontology/approve-governed-upgrade
+    (:target :torihiki-node-ontology/GovernedUpgrade)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a validator approval vote against a proposed governed upgrade."))
+
+  (action :torihiki-node-ontology/file-equivocation-evidence
+    (:target :torihiki-node-ontology/EquivocationEvidence)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit cryptographic evidence of a validator signing conflicting messages."))
+
+  (action :torihiki-node-ontology/probe-operator-host-health
+    (:target :torihiki-node-ontology/OperatorHost)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Run a health check against an operator host and update its health status."))
+
+  (action :torihiki-node-ontology/rotate-bridge-signing-key
+    (:target :torihiki-node-ontology/BridgeSigner)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Rotate the signing key fingerprint for a bridge signer instance."))
+
+)

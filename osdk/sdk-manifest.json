@@ -1,0 +1,90 @@
+{
+  "ontologyRid": "ri.ontology.main.ontology.cloud-itonami-app-itonami-torihiki-node-v1",
+  "ontologyApiName": "cloudItonamiAppItonamiTorihikiNode",
+  "ontologySha256": "932bed553dd8288035d3fbab016a510d738f823a1d7fbdae7bdb114a7470b2eb",
+  "ontologyMetadataSha256": "9a49a9361af1408cbeb73a3023ac4e5ea64e6f1ab6b21c33334750a164c68392",
+  "sdkTreeSha256": "6d83abba2192042f890680c312636da520ea1e5d797a31ac848580aefe769742",
+  "fileCount": 20,
+  "files": [
+    {
+      "path": "sdk/OntologyMetadata.ts",
+      "sha256": "18c7fa97e8b2a519e3976279fbf80dd5f7095f816cde1f98eafdb64fb4b5d104"
+    },
+    {
+      "path": "sdk/index.ts",
+      "sha256": "4874c5037d1673211351ab8ab01d51cce037a446ae662440abc2b83d6bac592c"
+    },
+    {
+      "path": "sdk/ontology/actions.ts",
+      "sha256": "283b72c76da3affe72a142a276976e728cd1e9fb65b46d436ad57e1425ade1c2"
+    },
+    {
+      "path": "sdk/ontology/actions/approveGovernedUpgrade.ts",
+      "sha256": "4a7acdf6aef4b8878ccaa686f2e1c991f701018880ab14274d25826b3489221f"
+    },
+    {
+      "path": "sdk/ontology/actions/completeEpochHandoff.ts",
+      "sha256": "41449caf8618ab0ad0e8089f4f3dde28e7ae0218577566ee2b6e3bd22057d901"
+    },
+    {
+      "path": "sdk/ontology/actions/fileEquivocationEvidence.ts",
+      "sha256": "fc67b78d65e09d9234798c71379d298bf903580fda62c145fb437cfec9dd506a"
+    },
+    {
+      "path": "sdk/ontology/actions/probeOperatorHostHealth.ts",
+      "sha256": "982e6dc4128f833889528b118e0befd5cc02c4543693f070e7946dc51e9dea09"
+    },
+    {
+      "path": "sdk/ontology/actions/registerValidatorSet.ts",
+      "sha256": "bb6263435bc60e7ebacac525be0dcdcacd90132e30115da4d04409ee799c43c7"
+    },
+    {
+      "path": "sdk/ontology/actions/rotateBridgeSigningKey.ts",
+      "sha256": "f40eab5bb498ed149cfbd4832ea818e613f9e9b3e1c181e842a0b947d49baa1a"
+    },
+    {
+      "path": "sdk/ontology/agents.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "sdk/ontology/interfaces.ts",
+      "sha256": "880015bae18831f601d8d4b2bac91a534e2cc2b1b79c6e75658dbf90cf86e3b5"
+    },
+    {
+      "path": "sdk/ontology/interfaces/DomainGovernedArtifact.ts",
+      "sha256": "85065ea6298b835f8c481a12b39d8f2550567b8b8805b59cfece98b4c43426d9"
+    },
+    {
+      "path": "sdk/ontology/objects.ts",
+      "sha256": "faca42d3fab9bfb0bf3b8f25c402ba799581358f7a6d820afe80472c5edcbb23"
+    },
+    {
+      "path": "sdk/ontology/objects/BridgeSigner.ts",
+      "sha256": "2ca0b89838bd2e5a94d68f3e6e26e88044fa754e9f51a335f0bdd0658ed8591f"
+    },
+    {
+      "path": "sdk/ontology/objects/EpochRecord.ts",
+      "sha256": "d5307407eefc6dc90099952328c14cc6192e815402d9c8977936fbd528744ff6"
+    },
+    {
+      "path": "sdk/ontology/objects/EquivocationEvidence.ts",
+      "sha256": "f11352031b7c4b7f293a2e894758e2e84690022b7651b184e0d7e75f87c283be"
+    },
+    {
+      "path": "sdk/ontology/objects/GovernedUpgrade.ts",
+      "sha256": "fde0278d0fc5ee33caf9de93c43c73ca1dab05ce8c5cd20e311e078718848307"
+    },
+    {
+      "path": "sdk/ontology/objects/OperatorHost.ts",
+      "sha256": "fa01c04e710dc163ab378d9c2ef0668dd855405c736a062a31ab073aaffb7c53"
+    },
+    {
+      "path": "sdk/ontology/objects/ValidatorSet.ts",
+      "sha256": "b14cc374153e8e5c18299362f666fd8be6ebfd042de2d2b3803cc07c64cb1843"
+    },
+    {
+      "path": "sdk/ontology/queries.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    }
+  ]
+}
