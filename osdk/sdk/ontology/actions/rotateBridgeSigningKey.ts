@@ -11,16 +11,22 @@ import { $osdkMetadata } from '../../OntologyMetadata.js';
 export namespace rotateBridgeSigningKey {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
-    bridgeSignerId: {
-      displayName: 'BridgeSignerId';
+    attestationsSigned: {
+      displayName: 'AttestationsSigned';
       multiplicity: false;
-      nullable: false;
+      nullable: true;
+      type: 'integer';
+    };
+    canonicalTargetId: {
+      displayName: 'CanonicalTargetId';
+      multiplicity: false;
+      nullable: true;
       type: 'string';
     };
     chainId: {
       displayName: 'ChainId';
       multiplicity: false;
-      nullable: true;
+      nullable: false;
       type: 'string';
     };
     createdAt: {
@@ -35,6 +41,12 @@ export namespace rotateBridgeSigningKey {
       nullable: false;
       type: 'boolean';
     };
+    entityId: {
+      displayName: 'EntityId';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
+    };
     executionMode: {
       displayName: 'ExecutionMode';
       multiplicity: false;
@@ -47,32 +59,26 @@ export namespace rotateBridgeSigningKey {
       nullable: false;
       type: 'string';
     };
-    hostId: {
-      displayName: 'HostId';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
-    };
-    isOperational: {
-      displayName: 'IsOperational';
-      multiplicity: false;
-      nullable: true;
-      type: 'boolean';
-    };
-    lastSignedAt: {
-      displayName: 'LastSignedAt';
+    keyRotatedAt: {
+      displayName: 'KeyRotatedAt';
       multiplicity: false;
       nullable: false;
       type: 'timestamp';
     };
-    relayEndpoint: {
-      displayName: 'RelayEndpoint';
+    ontologyVerificationState: {
+      displayName: 'OntologyVerificationState';
       multiplicity: false;
-      nullable: false;
+      nullable: true;
       type: 'string';
     };
-    signingKeyFingerprint: {
-      displayName: 'SigningKeyFingerprint';
+    repositoryAnchorId: {
+      displayName: 'RepositoryAnchorId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    signingKeyId: {
+      displayName: 'SigningKeyId';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -89,43 +95,53 @@ export namespace rotateBridgeSigningKey {
       nullable: false;
       type: 'string';
     };
+    watcherActive: {
+      displayName: 'WatcherActive';
+      multiplicity: false;
+      nullable: true;
+      type: 'boolean';
+    };
   };
 
   /**
-   * Rotate the signing key fingerprint for a bridge signer instance.
+   * Initiates a key rotation for the bridge signer's attestation key.
    */
   export interface Params {
-    readonly bridgeSignerId: ActionParam.PrimitiveType<'string'>;
+    readonly attestationsSigned?: ActionParam.PrimitiveType<'integer'> | null;
 
-    readonly chainId?: ActionParam.PrimitiveType<'string'> | null;
+    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly chainId: ActionParam.PrimitiveType<'string'>;
 
     readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
 
     readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
 
+    readonly entityId: ActionParam.PrimitiveType<'string'>;
+
     readonly executionMode: ActionParam.PrimitiveType<'string'>;
 
     readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
 
-    readonly hostId?: ActionParam.PrimitiveType<'string'> | null;
+    readonly keyRotatedAt: ActionParam.PrimitiveType<'timestamp'>;
 
-    readonly isOperational?: ActionParam.PrimitiveType<'boolean'> | null;
+    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
 
-    readonly lastSignedAt: ActionParam.PrimitiveType<'timestamp'>;
+    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
 
-    readonly relayEndpoint: ActionParam.PrimitiveType<'string'>;
-
-    readonly signingKeyFingerprint: ActionParam.PrimitiveType<'string'>;
+    readonly signingKeyId: ActionParam.PrimitiveType<'string'>;
 
     readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
 
     readonly validationDigest: ActionParam.PrimitiveType<'string'>;
+
+    readonly watcherActive?: ActionParam.PrimitiveType<'boolean'> | null;
   }
 
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Rotate the signing key fingerprint for a bridge signer instance.
+     * Initiates a key rotation for the bridge signer's attestation key.
      */
     applyAction<OP extends ApplyActionOptions>(
       args: rotateBridgeSigningKey.Params,
@@ -140,30 +156,32 @@ export namespace rotateBridgeSigningKey {
 }
 
 /**
- * Rotate the signing key fingerprint for a bridge signer instance.
+ * Initiates a key rotation for the bridge signer's attestation key.
  *
  * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
  * can change the behavior of the applied action. If prefills are configured, null prevents them
  * from being applied. If a parameter modifies an object's property, null will clear the data from
  * the object, whereas undefined would not modify that property._
- * @param {ActionParam.PrimitiveType<"string">} bridgeSignerId
- * @param {ActionParam.PrimitiveType<"string">} [chainId]
+ * @param {ActionParam.PrimitiveType<"integer">} [attestationsSigned]
+ * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
+ * @param {ActionParam.PrimitiveType<"string">} chainId
  * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
  * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
+ * @param {ActionParam.PrimitiveType<"string">} entityId
  * @param {ActionParam.PrimitiveType<"string">} executionMode
  * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"string">} [hostId]
- * @param {ActionParam.PrimitiveType<"boolean">} [isOperational]
- * @param {ActionParam.PrimitiveType<"timestamp">} lastSignedAt
- * @param {ActionParam.PrimitiveType<"string">} relayEndpoint
- * @param {ActionParam.PrimitiveType<"string">} signingKeyFingerprint
+ * @param {ActionParam.PrimitiveType<"timestamp">} keyRotatedAt
+ * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
+ * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
+ * @param {ActionParam.PrimitiveType<"string">} signingKeyId
  * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
  * @param {ActionParam.PrimitiveType<"string">} validationDigest
+ * @param {ActionParam.PrimitiveType<"boolean">} [watcherActive]
  */
 export interface rotateBridgeSigningKey extends ActionDefinition<rotateBridgeSigningKey.Signatures> {
   __DefinitionMetadata?: {
     apiName: 'rotateBridgeSigningKey';
-    description: 'Rotate the signing key fingerprint for a bridge signer instance.';
+    description: "Initiates a key rotation for the bridge signer's attestation key.";
     displayName: 'Rotate Bridge Signing Key';
     modifiedEntities: {
       BridgeSigner: {

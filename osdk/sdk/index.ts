@@ -15,7 +15,9 @@ export {
   BridgeSigner,
   EpochRecord,
   EquivocationEvidence,
+  RepositoryAnchor,
   GovernedUpgrade,
+  SekaiShushuDomain,
   OperatorHost,
   ValidatorSet,
 } from './ontology/objects.js';

@@ -17,37 +17,45 @@ import type {
 
 export namespace GovernedUpgrade {
   export type PropertyKeys =
-    | 'approvalVotes'
+    | 'approvalCount'
     | 'approvedAt'
+    | 'canonicalTargetId'
     | 'createdAt'
     | 'egressPermitted'
-    | 'executedAt'
+    | 'entityId'
     | 'executionMode'
     | 'governanceStatus'
-    | 'isExecuted'
+    | 'isApproved'
+    | 'ontologyVerificationState'
     | 'proposedAt'
-    | 'targetVersion'
+    | 'repositoryAnchorId'
     | 'updatedAt'
-    | 'upgradeId'
+    | 'upgradeVersion'
     | 'validationDigest';
 
   export interface Links {
-    readonly validatorSets: ValidatorSet.ObjectSet;
+    readonly approvingValidatorSets: ValidatorSet.ObjectSet;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'ApprovalVotes'
+     *   display name: 'ApprovalCount'
      */
-    readonly approvalVotes: $PropType['integer'] | undefined;
+    readonly approvalCount: $PropType['integer'] | undefined;
     /**
      *   property status: active
      *
      *   display name: 'ApprovedAt'
      */
     readonly approvedAt: $PropType['timestamp'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'CanonicalTargetId'
+     */
+    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -63,9 +71,9 @@ export namespace GovernedUpgrade {
     /**
      *   property status: active
      *
-     *   display name: 'ExecutedAt'
+     *   display name: 'EntityId'
      */
-    readonly executedAt: $PropType['timestamp'] | undefined;
+    readonly entityId: $PropType['string'];
     /**
      *   property status: active
      *
@@ -81,9 +89,15 @@ export namespace GovernedUpgrade {
     /**
      *   property status: active
      *
-     *   display name: 'IsExecuted'
+     *   display name: 'IsApproved'
      */
-    readonly isExecuted: $PropType['boolean'] | undefined;
+    readonly isApproved: $PropType['boolean'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'OntologyVerificationState'
+     */
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -93,9 +107,9 @@ export namespace GovernedUpgrade {
     /**
      *   property status: active
      *
-     *   display name: 'TargetVersion'
+     *   display name: 'RepositoryAnchorId'
      */
-    readonly targetVersion: $PropType['string'] | undefined;
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -105,9 +119,9 @@ export namespace GovernedUpgrade {
     /**
      *   property status: active
      *
-     *   display name: 'UpgradeId'
+     *   display name: 'UpgradeVersion'
      */
-    readonly upgradeId: $PropType['string'];
+    readonly upgradeVersion: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -135,16 +149,16 @@ export interface GovernedUpgrade extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'GovernedUpgrade';
-  primaryKeyApiName: 'upgradeId';
+  primaryKeyApiName: 'entityId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: GovernedUpgrade.ObjectSet;
     props: GovernedUpgrade.Props;
     linksType: GovernedUpgrade.Links;
     strictProps: GovernedUpgrade.StrictProps;
-    requiredProps: 'upgradeId';
+    requiredProps: 'entityId';
     apiName: 'GovernedUpgrade';
-    description: 'A proposal or execution of a governed upgrade to the node software, requiring validator set approval.';
+    description: 'A proposal or record of a governed protocol upgrade requiring quorum approval.';
     displayName: 'Governed Upgrade';
     icon: {
       type: 'blueprint';
@@ -153,30 +167,36 @@ export interface GovernedUpgrade extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      validatorSets: $ObjectMetadata.Link<ValidatorSet, true>;
+      approvingValidatorSets: $ObjectMetadata.Link<ValidatorSet, true>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'upgradeId';
+    primaryKeyApiName: 'entityId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'ApprovalVotes'
+       *   display name: 'ApprovalCount'
        */
-      approvalVotes: $PropertyDef<'integer', 'nullable', 'single'>;
+      approvalCount: $PropertyDef<'integer', 'nullable', 'single'>;
       /**
        *   property status: active
        *
        *   display name: 'ApprovedAt'
        */
       approvedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'CanonicalTargetId'
+       */
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -192,9 +212,9 @@ export interface GovernedUpgrade extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'ExecutedAt'
+       *   display name: 'EntityId'
        */
-      executedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -210,9 +230,15 @@ export interface GovernedUpgrade extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'IsExecuted'
+       *   display name: 'IsApproved'
        */
-      isExecuted: $PropertyDef<'boolean', 'nullable', 'single'>;
+      isApproved: $PropertyDef<'boolean', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'OntologyVerificationState'
+       */
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -222,9 +248,9 @@ export interface GovernedUpgrade extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'TargetVersion'
+       *   display name: 'RepositoryAnchorId'
        */
-      targetVersion: $PropertyDef<'string', 'nullable', 'single'>;
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -234,9 +260,9 @@ export interface GovernedUpgrade extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'UpgradeId'
+       *   display name: 'UpgradeVersion'
        */
-      upgradeId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      upgradeVersion: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -246,7 +272,7 @@ export interface GovernedUpgrade extends $ObjectTypeDefinition {
     };
     rid: 'ri.GovernedUpgrade';
     status: 'ACTIVE';
-    titleProperty: 'upgradeId';
+    titleProperty: 'entityId';
     type: 'object';
     visibility: undefined;
   };
@@ -256,7 +282,7 @@ export const GovernedUpgrade = {
   type: 'object',
   apiName: 'GovernedUpgrade',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'upgradeId',
+  primaryKeyApiName: 'entityId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.GovernedUpgrade',

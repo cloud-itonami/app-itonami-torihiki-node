@@ -17,16 +17,19 @@ import type {
 
 export namespace EquivocationEvidence {
   export type PropertyKeys =
-    | 'blockHeightA'
-    | 'blockHeightB'
+    | 'canonicalTargetId'
     | 'createdAt'
-    | 'detectedAt'
     | 'egressPermitted'
-    | 'evidenceId'
+    | 'entityId'
+    | 'epochNumber'
+    | 'evidenceDigest'
     | 'executionMode'
+    | 'filedAt'
     | 'governanceStatus'
-    | 'isVerified'
+    | 'isConfirmed'
     | 'offendingValidatorId'
+    | 'ontologyVerificationState'
+    | 'repositoryAnchorId'
     | 'updatedAt'
     | 'validationDigest';
 
@@ -38,15 +41,9 @@ export namespace EquivocationEvidence {
     /**
      *   property status: active
      *
-     *   display name: 'BlockHeightA'
+     *   display name: 'CanonicalTargetId'
      */
-    readonly blockHeightA: $PropType['integer'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'BlockHeightB'
-     */
-    readonly blockHeightB: $PropType['integer'] | undefined;
+    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -56,21 +53,27 @@ export namespace EquivocationEvidence {
     /**
      *   property status: active
      *
-     *   display name: 'DetectedAt'
-     */
-    readonly detectedAt: $PropType['timestamp'] | undefined;
-    /**
-     *   property status: active
-     *
      *   display name: 'EgressPermitted'
      */
     readonly egressPermitted: $PropType['boolean'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'EvidenceId'
+     *   display name: 'EntityId'
      */
-    readonly evidenceId: $PropType['string'];
+    readonly entityId: $PropType['string'];
+    /**
+     *   property status: active
+     *
+     *   display name: 'EpochNumber'
+     */
+    readonly epochNumber: $PropType['integer'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'EvidenceDigest'
+     */
+    readonly evidenceDigest: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -80,21 +83,39 @@ export namespace EquivocationEvidence {
     /**
      *   property status: active
      *
+     *   display name: 'FiledAt'
+     */
+    readonly filedAt: $PropType['timestamp'] | undefined;
+    /**
+     *   property status: active
+     *
      *   display name: 'GovernanceStatus'
      */
     readonly governanceStatus: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'IsVerified'
+     *   display name: 'IsConfirmed'
      */
-    readonly isVerified: $PropType['boolean'] | undefined;
+    readonly isConfirmed: $PropType['boolean'] | undefined;
     /**
      *   property status: active
      *
      *   display name: 'OffendingValidatorId'
      */
     readonly offendingValidatorId: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'OntologyVerificationState'
+     */
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'RepositoryAnchorId'
+     */
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -128,16 +149,16 @@ export interface EquivocationEvidence extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'EquivocationEvidence';
-  primaryKeyApiName: 'evidenceId';
+  primaryKeyApiName: 'entityId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: EquivocationEvidence.ObjectSet;
     props: EquivocationEvidence.Props;
     linksType: EquivocationEvidence.Links;
     strictProps: EquivocationEvidence.StrictProps;
-    requiredProps: 'evidenceId';
+    requiredProps: 'entityId';
     apiName: 'EquivocationEvidence';
-    description: 'Cryptographic evidence of a validator signing conflicting blocks or messages, used for slashing.';
+    description: 'A record of detected validator equivocation used for slashing and governance.';
     displayName: 'Equivocation Evidence';
     icon: {
       type: 'blueprint';
@@ -146,30 +167,24 @@ export interface EquivocationEvidence extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
       validatorSets: $ObjectMetadata.Link<ValidatorSet, true>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'evidenceId';
+    primaryKeyApiName: 'entityId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'BlockHeightA'
+       *   display name: 'CanonicalTargetId'
        */
-      blockHeightA: $PropertyDef<'integer', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'BlockHeightB'
-       */
-      blockHeightB: $PropertyDef<'integer', 'nullable', 'single'>;
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -179,21 +194,27 @@ export interface EquivocationEvidence extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'DetectedAt'
-       */
-      detectedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'EgressPermitted'
        */
       egressPermitted: $PropertyDef<'boolean', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'EvidenceId'
+       *   display name: 'EntityId'
        */
-      evidenceId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'EpochNumber'
+       */
+      epochNumber: $PropertyDef<'integer', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'EvidenceDigest'
+       */
+      evidenceDigest: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -203,21 +224,39 @@ export interface EquivocationEvidence extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
+       *   display name: 'FiledAt'
+       */
+      filedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
        *   display name: 'GovernanceStatus'
        */
       governanceStatus: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'IsVerified'
+       *   display name: 'IsConfirmed'
        */
-      isVerified: $PropertyDef<'boolean', 'nullable', 'single'>;
+      isConfirmed: $PropertyDef<'boolean', 'nullable', 'single'>;
       /**
        *   property status: active
        *
        *   display name: 'OffendingValidatorId'
        */
       offendingValidatorId: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'OntologyVerificationState'
+       */
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'RepositoryAnchorId'
+       */
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -233,7 +272,7 @@ export interface EquivocationEvidence extends $ObjectTypeDefinition {
     };
     rid: 'ri.EquivocationEvidence';
     status: 'ACTIVE';
-    titleProperty: 'evidenceId';
+    titleProperty: 'entityId';
     type: 'object';
     visibility: undefined;
   };
@@ -243,7 +282,7 @@ export const EquivocationEvidence = {
   type: 'object',
   apiName: 'EquivocationEvidence',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'evidenceId',
+  primaryKeyApiName: 'entityId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.EquivocationEvidence',

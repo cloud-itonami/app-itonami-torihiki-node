@@ -11,11 +11,11 @@ import { $osdkMetadata } from '../../OntologyMetadata.js';
 export namespace registerValidatorSet {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
-    activatedAt: {
-      displayName: 'ActivatedAt';
+    canonicalTargetId: {
+      displayName: 'CanonicalTargetId';
       multiplicity: false;
       nullable: true;
-      type: 'timestamp';
+      type: 'string';
     };
     createdAt: {
       displayName: 'CreatedAt';
@@ -29,22 +29,10 @@ export namespace registerValidatorSet {
       nullable: false;
       type: 'boolean';
     };
-    epochId: {
-      displayName: 'EpochId';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
-    };
-    epochIndex: {
-      displayName: 'EpochIndex';
+    entityId: {
+      displayName: 'EntityId';
       multiplicity: false;
       nullable: false;
-      type: 'integer';
-    };
-    evidenceId: {
-      displayName: 'EvidenceId';
-      multiplicity: false;
-      nullable: true;
       type: 'string';
     };
     executionMode: {
@@ -59,12 +47,6 @@ export namespace registerValidatorSet {
       nullable: false;
       type: 'string';
     };
-    hostId: {
-      displayName: 'HostId';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
-    };
     isActive: {
       displayName: 'IsActive';
       multiplicity: false;
@@ -77,8 +59,32 @@ export namespace registerValidatorSet {
       nullable: false;
       type: 'integer';
     };
+    ontologyVerificationState: {
+      displayName: 'OntologyVerificationState';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
     quorumThreshold: {
       displayName: 'QuorumThreshold';
+      multiplicity: false;
+      nullable: false;
+      type: 'double';
+    };
+    registeredAt: {
+      displayName: 'RegisteredAt';
+      multiplicity: false;
+      nullable: true;
+      type: 'timestamp';
+    };
+    repositoryAnchorId: {
+      displayName: 'RepositoryAnchorId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    setEpoch: {
+      displayName: 'SetEpoch';
       multiplicity: false;
       nullable: false;
       type: 'integer';
@@ -89,20 +95,8 @@ export namespace registerValidatorSet {
       nullable: true;
       type: 'timestamp';
     };
-    upgradeId: {
-      displayName: 'UpgradeId';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
-    };
     validationDigest: {
       displayName: 'ValidationDigest';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
-    validatorSetId: {
-      displayName: 'ValidatorSetId';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -110,46 +104,44 @@ export namespace registerValidatorSet {
   };
 
   /**
-   * Register a new validator set for an epoch, recording member count and quorum threshold.
+   * Registers a new validator set for a given epoch with quorum parameters.
    */
   export interface Params {
-    readonly activatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
+    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
 
     readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
 
     readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
 
-    readonly epochId?: ActionParam.PrimitiveType<'string'> | null;
-
-    readonly epochIndex: ActionParam.PrimitiveType<'integer'>;
-
-    readonly evidenceId?: ActionParam.PrimitiveType<'string'> | null;
+    readonly entityId: ActionParam.PrimitiveType<'string'>;
 
     readonly executionMode: ActionParam.PrimitiveType<'string'>;
 
     readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
 
-    readonly hostId?: ActionParam.PrimitiveType<'string'> | null;
-
     readonly isActive?: ActionParam.PrimitiveType<'boolean'> | null;
 
     readonly memberCount: ActionParam.PrimitiveType<'integer'>;
 
-    readonly quorumThreshold: ActionParam.PrimitiveType<'integer'>;
+    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly quorumThreshold: ActionParam.PrimitiveType<'double'>;
+
+    readonly registeredAt?: ActionParam.PrimitiveType<'timestamp'> | null;
+
+    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly setEpoch: ActionParam.PrimitiveType<'integer'>;
 
     readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
 
-    readonly upgradeId?: ActionParam.PrimitiveType<'string'> | null;
-
     readonly validationDigest: ActionParam.PrimitiveType<'string'>;
-
-    readonly validatorSetId: ActionParam.PrimitiveType<'string'>;
   }
 
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Register a new validator set for an epoch, recording member count and quorum threshold.
+     * Registers a new validator set for a given epoch with quorum parameters.
      */
     applyAction<OP extends ApplyActionOptions>(
       args: registerValidatorSet.Params,
@@ -164,33 +156,32 @@ export namespace registerValidatorSet {
 }
 
 /**
- * Register a new validator set for an epoch, recording member count and quorum threshold.
+ * Registers a new validator set for a given epoch with quorum parameters.
  *
  * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
  * can change the behavior of the applied action. If prefills are configured, null prevents them
  * from being applied. If a parameter modifies an object's property, null will clear the data from
  * the object, whereas undefined would not modify that property._
- * @param {ActionParam.PrimitiveType<"timestamp">} [activatedAt]
+ * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
  * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
  * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
- * @param {ActionParam.PrimitiveType<"string">} [epochId]
- * @param {ActionParam.PrimitiveType<"integer">} epochIndex
- * @param {ActionParam.PrimitiveType<"string">} [evidenceId]
+ * @param {ActionParam.PrimitiveType<"string">} entityId
  * @param {ActionParam.PrimitiveType<"string">} executionMode
  * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"string">} [hostId]
  * @param {ActionParam.PrimitiveType<"boolean">} [isActive]
  * @param {ActionParam.PrimitiveType<"integer">} memberCount
- * @param {ActionParam.PrimitiveType<"integer">} quorumThreshold
+ * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
+ * @param {ActionParam.PrimitiveType<"double">} quorumThreshold
+ * @param {ActionParam.PrimitiveType<"timestamp">} [registeredAt]
+ * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
+ * @param {ActionParam.PrimitiveType<"integer">} setEpoch
  * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
- * @param {ActionParam.PrimitiveType<"string">} [upgradeId]
  * @param {ActionParam.PrimitiveType<"string">} validationDigest
- * @param {ActionParam.PrimitiveType<"string">} validatorSetId
  */
 export interface registerValidatorSet extends ActionDefinition<registerValidatorSet.Signatures> {
   __DefinitionMetadata?: {
     apiName: 'registerValidatorSet';
-    description: 'Register a new validator set for an epoch, recording member count and quorum threshold.';
+    description: 'Registers a new validator set for a given epoch with quorum parameters.';
     displayName: 'Register Validator Set';
     modifiedEntities: {
       ValidatorSet: {

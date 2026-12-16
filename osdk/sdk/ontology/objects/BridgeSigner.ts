@@ -17,31 +17,39 @@ import type {
 
 export namespace BridgeSigner {
   export type PropertyKeys =
-    | 'bridgeSignerId'
+    | 'attestationsSigned'
+    | 'canonicalTargetId'
     | 'chainId'
     | 'createdAt'
     | 'egressPermitted'
+    | 'entityId'
     | 'executionMode'
     | 'governanceStatus'
-    | 'hostId'
-    | 'isOperational'
-    | 'lastSignedAt'
-    | 'relayEndpoint'
-    | 'signingKeyFingerprint'
+    | 'keyRotatedAt'
+    | 'ontologyVerificationState'
+    | 'repositoryAnchorId'
+    | 'signingKeyId'
     | 'updatedAt'
-    | 'validationDigest';
+    | 'validationDigest'
+    | 'watcherActive';
 
   export interface Links {
-    readonly operatorHost: $SingleLinkAccessor<OperatorHost>;
+    readonly operatorHosts: OperatorHost.ObjectSet;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'BridgeSignerId'
+     *   display name: 'AttestationsSigned'
      */
-    readonly bridgeSignerId: $PropType['string'];
+    readonly attestationsSigned: $PropType['integer'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'CanonicalTargetId'
+     */
+    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -63,6 +71,12 @@ export namespace BridgeSigner {
     /**
      *   property status: active
      *
+     *   display name: 'EntityId'
+     */
+    readonly entityId: $PropType['string'];
+    /**
+     *   property status: active
+     *
      *   display name: 'ExecutionMode'
      */
     readonly executionMode: $PropType['string'] | undefined;
@@ -75,33 +89,27 @@ export namespace BridgeSigner {
     /**
      *   property status: active
      *
-     *   display name: 'HostId'
+     *   display name: 'KeyRotatedAt'
      */
-    readonly hostId: $PropType['string'] | undefined;
+    readonly keyRotatedAt: $PropType['timestamp'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'IsOperational'
+     *   display name: 'OntologyVerificationState'
      */
-    readonly isOperational: $PropType['boolean'] | undefined;
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'LastSignedAt'
+     *   display name: 'RepositoryAnchorId'
      */
-    readonly lastSignedAt: $PropType['timestamp'] | undefined;
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'RelayEndpoint'
+     *   display name: 'SigningKeyId'
      */
-    readonly relayEndpoint: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'SigningKeyFingerprint'
-     */
-    readonly signingKeyFingerprint: $PropType['string'] | undefined;
+    readonly signingKeyId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -114,6 +122,12 @@ export namespace BridgeSigner {
      *   display name: 'ValidationDigest'
      */
     readonly validationDigest: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'WatcherActive'
+     */
+    readonly watcherActive: $PropType['boolean'] | undefined;
   }
   export type StrictProps = Props;
 
@@ -135,16 +149,16 @@ export interface BridgeSigner extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'BridgeSigner';
-  primaryKeyApiName: 'bridgeSignerId';
+  primaryKeyApiName: 'entityId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: BridgeSigner.ObjectSet;
     props: BridgeSigner.Props;
     linksType: BridgeSigner.Links;
     strictProps: BridgeSigner.StrictProps;
-    requiredProps: 'bridgeSignerId';
+    requiredProps: 'entityId';
     apiName: 'BridgeSigner';
-    description: 'A bridge watcher/signer instance responsible for cross-chain attestation and relay signing.';
+    description: 'A bridge watcher/signer entity responsible for cross-chain attestation signing.';
     displayName: 'Bridge Signer';
     icon: {
       type: 'blueprint';
@@ -153,24 +167,30 @@ export interface BridgeSigner extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      operatorHost: $ObjectMetadata.Link<OperatorHost, false>;
+      operatorHosts: $ObjectMetadata.Link<OperatorHost, true>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'bridgeSignerId';
+    primaryKeyApiName: 'entityId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'BridgeSignerId'
+       *   display name: 'AttestationsSigned'
        */
-      bridgeSignerId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      attestationsSigned: $PropertyDef<'integer', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'CanonicalTargetId'
+       */
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -192,6 +212,12 @@ export interface BridgeSigner extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
+       *   display name: 'EntityId'
+       */
+      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      /**
+       *   property status: active
+       *
        *   display name: 'ExecutionMode'
        */
       executionMode: $PropertyDef<'string', 'nullable', 'single'>;
@@ -204,33 +230,27 @@ export interface BridgeSigner extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'HostId'
+       *   display name: 'KeyRotatedAt'
        */
-      hostId: $PropertyDef<'string', 'nullable', 'single'>;
+      keyRotatedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'IsOperational'
+       *   display name: 'OntologyVerificationState'
        */
-      isOperational: $PropertyDef<'boolean', 'nullable', 'single'>;
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'LastSignedAt'
+       *   display name: 'RepositoryAnchorId'
        */
-      lastSignedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'RelayEndpoint'
+       *   display name: 'SigningKeyId'
        */
-      relayEndpoint: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'SigningKeyFingerprint'
-       */
-      signingKeyFingerprint: $PropertyDef<'string', 'nullable', 'single'>;
+      signingKeyId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -243,10 +263,16 @@ export interface BridgeSigner extends $ObjectTypeDefinition {
        *   display name: 'ValidationDigest'
        */
       validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'WatcherActive'
+       */
+      watcherActive: $PropertyDef<'boolean', 'nullable', 'single'>;
     };
     rid: 'ri.BridgeSigner';
     status: 'ACTIVE';
-    titleProperty: 'bridgeSignerId';
+    titleProperty: 'entityId';
     type: 'object';
     visibility: undefined;
   };
@@ -256,7 +282,7 @@ export const BridgeSigner = {
   type: 'object',
   apiName: 'BridgeSigner',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'bridgeSignerId',
+  primaryKeyApiName: 'entityId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.BridgeSigner',

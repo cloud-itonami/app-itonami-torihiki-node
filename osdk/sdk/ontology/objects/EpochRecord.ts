@@ -2,6 +2,7 @@ import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
 import type { ValidatorSet } from './ValidatorSet.js';
+import type { OperatorHost } from './OperatorHost.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -17,30 +18,40 @@ import type {
 
 export namespace EpochRecord {
   export type PropertyKeys =
-    | 'blockHeight'
+    | 'canonicalTargetId'
+    | 'completedAt'
     | 'createdAt'
     | 'egressPermitted'
-    | 'endedAt'
-    | 'epochId'
+    | 'entityId'
     | 'epochNumber'
     | 'executionMode'
     | 'governanceStatus'
-    | 'handoffCompleted'
+    | 'handoffComplete'
+    | 'ontologyVerificationState'
+    | 'repositoryAnchorId'
     | 'startedAt'
     | 'updatedAt'
-    | 'validationDigest';
+    | 'validationDigest'
+    | 'validatorCount';
 
   export interface Links {
-    readonly validatorSets: ValidatorSet.ObjectSet;
+    readonly operatorHosts: $SingleLinkAccessor<OperatorHost>;
+    readonly validatorSet: $SingleLinkAccessor<ValidatorSet>;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'BlockHeight'
+     *   display name: 'CanonicalTargetId'
      */
-    readonly blockHeight: $PropType['integer'] | undefined;
+    readonly canonicalTargetId: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'CompletedAt'
+     */
+    readonly completedAt: $PropType['timestamp'] | undefined;
     /**
      *   property status: active
      *
@@ -56,15 +67,9 @@ export namespace EpochRecord {
     /**
      *   property status: active
      *
-     *   display name: 'EndedAt'
+     *   display name: 'EntityId'
      */
-    readonly endedAt: $PropType['timestamp'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'EpochId'
-     */
-    readonly epochId: $PropType['string'];
+    readonly entityId: $PropType['string'];
     /**
      *   property status: active
      *
@@ -86,9 +91,21 @@ export namespace EpochRecord {
     /**
      *   property status: active
      *
-     *   display name: 'HandoffCompleted'
+     *   display name: 'HandoffComplete'
      */
-    readonly handoffCompleted: $PropType['boolean'] | undefined;
+    readonly handoffComplete: $PropType['boolean'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'OntologyVerificationState'
+     */
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'RepositoryAnchorId'
+     */
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -107,6 +124,12 @@ export namespace EpochRecord {
      *   display name: 'ValidationDigest'
      */
     readonly validationDigest: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'ValidatorCount'
+     */
+    readonly validatorCount: $PropType['integer'] | undefined;
   }
   export type StrictProps = Props;
 
@@ -128,16 +151,16 @@ export interface EpochRecord extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'EpochRecord';
-  primaryKeyApiName: 'epochId';
+  primaryKeyApiName: 'entityId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: EpochRecord.ObjectSet;
     props: EpochRecord.Props;
     linksType: EpochRecord.Links;
     strictProps: EpochRecord.StrictProps;
-    requiredProps: 'epochId';
+    requiredProps: 'entityId';
     apiName: 'EpochRecord';
-    description: 'A record of a consensus epoch including its handoff state, validator transitions, and timing.';
+    description: 'A record of a consensus epoch including its handoff state and validator transitions.';
     displayName: 'Epoch Record';
     icon: {
       type: 'blueprint';
@@ -146,24 +169,31 @@ export interface EpochRecord extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      validatorSets: $ObjectMetadata.Link<ValidatorSet, true>;
+      operatorHosts: $ObjectMetadata.Link<OperatorHost, false>;
+      validatorSet: $ObjectMetadata.Link<ValidatorSet, false>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'epochId';
+    primaryKeyApiName: 'entityId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'BlockHeight'
+       *   display name: 'CanonicalTargetId'
        */
-      blockHeight: $PropertyDef<'integer', 'nullable', 'single'>;
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'CompletedAt'
+       */
+      completedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -179,15 +209,9 @@ export interface EpochRecord extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'EndedAt'
+       *   display name: 'EntityId'
        */
-      endedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'EpochId'
-       */
-      epochId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -209,9 +233,21 @@ export interface EpochRecord extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'HandoffCompleted'
+       *   display name: 'HandoffComplete'
        */
-      handoffCompleted: $PropertyDef<'boolean', 'nullable', 'single'>;
+      handoffComplete: $PropertyDef<'boolean', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'OntologyVerificationState'
+       */
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'RepositoryAnchorId'
+       */
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -230,10 +266,16 @@ export interface EpochRecord extends $ObjectTypeDefinition {
        *   display name: 'ValidationDigest'
        */
       validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'ValidatorCount'
+       */
+      validatorCount: $PropertyDef<'integer', 'nullable', 'single'>;
     };
     rid: 'ri.EpochRecord';
     status: 'ACTIVE';
-    titleProperty: 'epochId';
+    titleProperty: 'entityId';
     type: 'object';
     visibility: undefined;
   };
@@ -243,7 +285,7 @@ export const EpochRecord = {
   type: 'object',
   apiName: 'EpochRecord',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'epochId',
+  primaryKeyApiName: 'entityId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.EpochRecord',

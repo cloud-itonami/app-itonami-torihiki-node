@@ -11,23 +11,29 @@ import { $osdkMetadata } from '../../OntologyMetadata.js';
 export namespace probeOperatorHostHealth {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
+    canonicalTargetId: {
+      displayName: 'CanonicalTargetId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
     createdAt: {
       displayName: 'CreatedAt';
       multiplicity: false;
       nullable: false;
       type: 'timestamp';
     };
-    deploymentUnit: {
-      displayName: 'DeploymentUnit';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
     egressPermitted: {
       displayName: 'EgressPermitted';
       multiplicity: false;
       nullable: false;
       type: 'boolean';
+    };
+    entityId: {
+      displayName: 'EntityId';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
     };
     executionMode: {
       displayName: 'ExecutionMode';
@@ -37,12 +43,6 @@ export namespace probeOperatorHostHealth {
     };
     governanceStatus: {
       displayName: 'GovernanceStatus';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
-    hostId: {
-      displayName: 'HostId';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -59,14 +59,26 @@ export namespace probeOperatorHostHealth {
       nullable: true;
       type: 'boolean';
     };
-    lastHealthCheckAt: {
-      displayName: 'LastHealthCheckAt';
+    lastHealthCheck: {
+      displayName: 'LastHealthCheck';
       multiplicity: false;
       nullable: false;
       type: 'timestamp';
     };
-    nodeVersion: {
-      displayName: 'NodeVersion';
+    ontologyVerificationState: {
+      displayName: 'OntologyVerificationState';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    region: {
+      displayName: 'Region';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
+    };
+    repositoryAnchorId: {
+      displayName: 'RepositoryAnchorId';
       multiplicity: false;
       nullable: true;
       type: 'string';
@@ -77,6 +89,12 @@ export namespace probeOperatorHostHealth {
       nullable: true;
       type: 'timestamp';
     };
+    uptimeSeconds: {
+      displayName: 'UptimeSeconds';
+      multiplicity: false;
+      nullable: true;
+      type: 'integer';
+    };
     validationDigest: {
       displayName: 'ValidationDigest';
       multiplicity: false;
@@ -86,30 +104,36 @@ export namespace probeOperatorHostHealth {
   };
 
   /**
-   * Run a health check against an operator host and update its health status.
+   * Executes a health probe against an operator host and updates its status.
    */
   export interface Params {
+    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
+
     readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
 
-    readonly deploymentUnit: ActionParam.PrimitiveType<'string'>;
-
     readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
+
+    readonly entityId: ActionParam.PrimitiveType<'string'>;
 
     readonly executionMode: ActionParam.PrimitiveType<'string'>;
 
     readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
 
-    readonly hostId: ActionParam.PrimitiveType<'string'>;
-
     readonly hostname: ActionParam.PrimitiveType<'string'>;
 
     readonly isHealthy?: ActionParam.PrimitiveType<'boolean'> | null;
 
-    readonly lastHealthCheckAt: ActionParam.PrimitiveType<'timestamp'>;
+    readonly lastHealthCheck: ActionParam.PrimitiveType<'timestamp'>;
 
-    readonly nodeVersion?: ActionParam.PrimitiveType<'string'> | null;
+    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly region: ActionParam.PrimitiveType<'string'>;
+
+    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
 
     readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
+
+    readonly uptimeSeconds?: ActionParam.PrimitiveType<'integer'> | null;
 
     readonly validationDigest: ActionParam.PrimitiveType<'string'>;
   }
@@ -117,7 +141,7 @@ export namespace probeOperatorHostHealth {
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Run a health check against an operator host and update its health status.
+     * Executes a health probe against an operator host and updates its status.
      */
     applyAction<OP extends ApplyActionOptions>(
       args: probeOperatorHostHealth.Params,
@@ -132,29 +156,32 @@ export namespace probeOperatorHostHealth {
 }
 
 /**
- * Run a health check against an operator host and update its health status.
+ * Executes a health probe against an operator host and updates its status.
  *
  * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
  * can change the behavior of the applied action. If prefills are configured, null prevents them
  * from being applied. If a parameter modifies an object's property, null will clear the data from
  * the object, whereas undefined would not modify that property._
+ * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
  * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
- * @param {ActionParam.PrimitiveType<"string">} deploymentUnit
  * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
+ * @param {ActionParam.PrimitiveType<"string">} entityId
  * @param {ActionParam.PrimitiveType<"string">} executionMode
  * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"string">} hostId
  * @param {ActionParam.PrimitiveType<"string">} hostname
  * @param {ActionParam.PrimitiveType<"boolean">} [isHealthy]
- * @param {ActionParam.PrimitiveType<"timestamp">} lastHealthCheckAt
- * @param {ActionParam.PrimitiveType<"string">} [nodeVersion]
+ * @param {ActionParam.PrimitiveType<"timestamp">} lastHealthCheck
+ * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
+ * @param {ActionParam.PrimitiveType<"string">} region
+ * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
  * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
+ * @param {ActionParam.PrimitiveType<"integer">} [uptimeSeconds]
  * @param {ActionParam.PrimitiveType<"string">} validationDigest
  */
 export interface probeOperatorHostHealth extends ActionDefinition<probeOperatorHostHealth.Signatures> {
   __DefinitionMetadata?: {
     apiName: 'probeOperatorHostHealth';
-    description: 'Run a health check against an operator host and update its health status.';
+    description: 'Executes a health probe against an operator host and updates its status.';
     displayName: 'Probe Operator Host Health';
     modifiedEntities: {
       OperatorHost: {
