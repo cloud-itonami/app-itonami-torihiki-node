@@ -2,7 +2,7 @@
   "actionTypes": {
     "approve-governed-upgrade": {
       "apiName": "approve-governed-upgrade",
-      "description": "Record a validator approval vote against a proposed governed upgrade.",
+      "description": "Records a validator approval toward a governed protocol upgrade.",
       "displayName": "Approve Governed Upgrade",
       "operations": [
         {
@@ -11,12 +11,12 @@
         }
       ],
       "parameters": {
-        "approvalVotes": {
+        "approvalCount": {
           "dataType": {
             "type": "integer"
           },
           "description": "",
-          "displayName": "ApprovalVotes",
+          "displayName": "ApprovalCount",
           "required": false,
           "typeClasses": []
         },
@@ -27,6 +27,15 @@
           "description": "",
           "displayName": "ApprovedAt",
           "required": true,
+          "typeClasses": []
+        },
+        "canonicalTargetId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "CanonicalTargetId",
+          "required": false,
           "typeClasses": []
         },
         "createdAt": {
@@ -47,13 +56,13 @@
           "required": true,
           "typeClasses": []
         },
-        "executedAt": {
+        "entityId": {
           "dataType": {
-            "type": "timestamp"
+            "type": "string"
           },
           "description": "",
-          "displayName": "ExecutedAt",
-          "required": false,
+          "displayName": "EntityId",
+          "required": true,
           "typeClasses": []
         },
         "executionMode": {
@@ -118,12 +127,21 @@
             }
           }
         },
-        "isExecuted": {
+        "isApproved": {
           "dataType": {
             "type": "boolean"
           },
           "description": "",
-          "displayName": "IsExecuted",
+          "displayName": "IsApproved",
+          "required": false,
+          "typeClasses": []
+        },
+        "ontologyVerificationState": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "OntologyVerificationState",
           "required": false,
           "typeClasses": []
         },
@@ -136,13 +154,13 @@
           "required": true,
           "typeClasses": []
         },
-        "targetVersion": {
+        "repositoryAnchorId": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "TargetVersion",
-          "required": true,
+          "displayName": "RepositoryAnchorId",
+          "required": false,
           "typeClasses": []
         },
         "updatedAt": {
@@ -154,12 +172,12 @@
           "required": false,
           "typeClasses": []
         },
-        "upgradeId": {
+        "upgradeVersion": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "UpgradeId",
+          "displayName": "UpgradeVersion",
           "required": true,
           "typeClasses": []
         },
@@ -178,7 +196,7 @@
     },
     "complete-epoch-handoff": {
       "apiName": "complete-epoch-handoff",
-      "description": "Mark an epoch as having completed its validator set handoff to the next epoch.",
+      "description": "Marks an epoch record as having completed its validator handoff.",
       "displayName": "Complete Epoch Handoff",
       "operations": [
         {
@@ -187,13 +205,22 @@
         }
       ],
       "parameters": {
-        "blockHeight": {
+        "canonicalTargetId": {
           "dataType": {
-            "type": "integer"
+            "type": "string"
           },
           "description": "",
-          "displayName": "BlockHeight",
+          "displayName": "CanonicalTargetId",
           "required": false,
+          "typeClasses": []
+        },
+        "completedAt": {
+          "dataType": {
+            "type": "timestamp"
+          },
+          "description": "",
+          "displayName": "CompletedAt",
+          "required": true,
           "typeClasses": []
         },
         "createdAt": {
@@ -214,21 +241,12 @@
           "required": true,
           "typeClasses": []
         },
-        "endedAt": {
-          "dataType": {
-            "type": "timestamp"
-          },
-          "description": "",
-          "displayName": "EndedAt",
-          "required": true,
-          "typeClasses": []
-        },
-        "epochId": {
+        "entityId": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "EpochId",
+          "displayName": "EntityId",
           "required": true,
           "typeClasses": []
         },
@@ -303,12 +321,30 @@
             }
           }
         },
-        "handoffCompleted": {
+        "handoffComplete": {
           "dataType": {
             "type": "boolean"
           },
           "description": "",
-          "displayName": "HandoffCompleted",
+          "displayName": "HandoffComplete",
+          "required": false,
+          "typeClasses": []
+        },
+        "ontologyVerificationState": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "OntologyVerificationState",
+          "required": false,
+          "typeClasses": []
+        },
+        "repositoryAnchorId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "RepositoryAnchorId",
           "required": false,
           "typeClasses": []
         },
@@ -338,6 +374,15 @@
           "displayName": "ValidationDigest",
           "required": true,
           "typeClasses": []
+        },
+        "validatorCount": {
+          "dataType": {
+            "type": "integer"
+          },
+          "description": "",
+          "displayName": "ValidatorCount",
+          "required": false,
+          "typeClasses": []
         }
       },
       "rid": "ri.action.complete-epoch-handoff",
@@ -345,7 +390,7 @@
     },
     "file-equivocation-evidence": {
       "apiName": "file-equivocation-evidence",
-      "description": "Submit cryptographic evidence of a validator signing conflicting messages.",
+      "description": "Files cryptographic proof of validator equivocation for governance review.",
       "displayName": "File Equivocation Evidence",
       "operations": [
         {
@@ -354,22 +399,13 @@
         }
       ],
       "parameters": {
-        "blockHeightA": {
+        "canonicalTargetId": {
           "dataType": {
-            "type": "integer"
+            "type": "string"
           },
           "description": "",
-          "displayName": "BlockHeightA",
-          "required": true,
-          "typeClasses": []
-        },
-        "blockHeightB": {
-          "dataType": {
-            "type": "integer"
-          },
-          "description": "",
-          "displayName": "BlockHeightB",
-          "required": true,
+          "displayName": "CanonicalTargetId",
+          "required": false,
           "typeClasses": []
         },
         "createdAt": {
@@ -381,15 +417,6 @@
           "required": true,
           "typeClasses": []
         },
-        "detectedAt": {
-          "dataType": {
-            "type": "timestamp"
-          },
-          "description": "",
-          "displayName": "DetectedAt",
-          "required": false,
-          "typeClasses": []
-        },
         "egressPermitted": {
           "dataType": {
             "type": "boolean"
@@ -399,12 +426,30 @@
           "required": true,
           "typeClasses": []
         },
-        "evidenceId": {
+        "entityId": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "EvidenceId",
+          "displayName": "EntityId",
+          "required": true,
+          "typeClasses": []
+        },
+        "epochNumber": {
+          "dataType": {
+            "type": "integer"
+          },
+          "description": "",
+          "displayName": "EpochNumber",
+          "required": false,
+          "typeClasses": []
+        },
+        "evidenceDigest": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "EvidenceDigest",
           "required": true,
           "typeClasses": []
         },
@@ -434,6 +479,15 @@
               }
             }
           }
+        },
+        "filedAt": {
+          "dataType": {
+            "type": "timestamp"
+          },
+          "description": "",
+          "displayName": "FiledAt",
+          "required": true,
+          "typeClasses": []
         },
         "governanceStatus": {
           "dataType": {
@@ -470,12 +524,12 @@
             }
           }
         },
-        "isVerified": {
+        "isConfirmed": {
           "dataType": {
             "type": "boolean"
           },
           "description": "",
-          "displayName": "IsVerified",
+          "displayName": "IsConfirmed",
           "required": false,
           "typeClasses": []
         },
@@ -486,6 +540,24 @@
           "description": "",
           "displayName": "OffendingValidatorId",
           "required": true,
+          "typeClasses": []
+        },
+        "ontologyVerificationState": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "OntologyVerificationState",
+          "required": false,
+          "typeClasses": []
+        },
+        "repositoryAnchorId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "RepositoryAnchorId",
+          "required": false,
           "typeClasses": []
         },
         "updatedAt": {
@@ -512,7 +584,7 @@
     },
     "probe-operator-host-health": {
       "apiName": "probe-operator-host-health",
-      "description": "Run a health check against an operator host and update its health status.",
+      "description": "Executes a health probe against an operator host and updates its status.",
       "displayName": "Probe Operator Host Health",
       "operations": [
         {
@@ -521,6 +593,15 @@
         }
       ],
       "parameters": {
+        "canonicalTargetId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "CanonicalTargetId",
+          "required": false,
+          "typeClasses": []
+        },
         "createdAt": {
           "dataType": {
             "type": "timestamp"
@@ -530,21 +611,21 @@
           "required": true,
           "typeClasses": []
         },
-        "deploymentUnit": {
-          "dataType": {
-            "type": "string"
-          },
-          "description": "",
-          "displayName": "DeploymentUnit",
-          "required": true,
-          "typeClasses": []
-        },
         "egressPermitted": {
           "dataType": {
             "type": "boolean"
           },
           "description": "",
           "displayName": "EgressPermitted",
+          "required": true,
+          "typeClasses": []
+        },
+        "entityId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "EntityId",
           "required": true,
           "typeClasses": []
         },
@@ -609,15 +690,6 @@
               }
             }
           }
-        },
-        "hostId": {
-          "dataType": {
-            "type": "string"
-          },
-          "description": "",
-          "displayName": "HostId",
-          "required": true,
-          "typeClasses": []
         },
         "hostname": {
           "dataType": {
@@ -637,21 +709,39 @@
           "required": false,
           "typeClasses": []
         },
-        "lastHealthCheckAt": {
+        "lastHealthCheck": {
           "dataType": {
             "type": "timestamp"
           },
           "description": "",
-          "displayName": "LastHealthCheckAt",
+          "displayName": "LastHealthCheck",
           "required": true,
           "typeClasses": []
         },
-        "nodeVersion": {
+        "ontologyVerificationState": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "NodeVersion",
+          "displayName": "OntologyVerificationState",
+          "required": false,
+          "typeClasses": []
+        },
+        "region": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "Region",
+          "required": true,
+          "typeClasses": []
+        },
+        "repositoryAnchorId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "RepositoryAnchorId",
           "required": false,
           "typeClasses": []
         },
@@ -661,6 +751,15 @@
           },
           "description": "",
           "displayName": "UpdatedAt",
+          "required": false,
+          "typeClasses": []
+        },
+        "uptimeSeconds": {
+          "dataType": {
+            "type": "integer"
+          },
+          "description": "",
+          "displayName": "UptimeSeconds",
           "required": false,
           "typeClasses": []
         },
@@ -679,7 +778,7 @@
     },
     "register-validator-set": {
       "apiName": "register-validator-set",
-      "description": "Register a new validator set for an epoch, recording member count and quorum threshold.",
+      "description": "Registers a new validator set for a given epoch with quorum parameters.",
       "displayName": "Register Validator Set",
       "operations": [
         {
@@ -688,12 +787,12 @@
         }
       ],
       "parameters": {
-        "activatedAt": {
+        "canonicalTargetId": {
           "dataType": {
-            "type": "timestamp"
+            "type": "string"
           },
           "description": "",
-          "displayName": "ActivatedAt",
+          "displayName": "CanonicalTargetId",
           "required": false,
           "typeClasses": []
         },
@@ -715,31 +814,13 @@
           "required": true,
           "typeClasses": []
         },
-        "epochId": {
+        "entityId": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "EpochId",
-          "required": false,
-          "typeClasses": []
-        },
-        "epochIndex": {
-          "dataType": {
-            "type": "integer"
-          },
-          "description": "",
-          "displayName": "EpochIndex",
+          "displayName": "EntityId",
           "required": true,
-          "typeClasses": []
-        },
-        "evidenceId": {
-          "dataType": {
-            "type": "string"
-          },
-          "description": "",
-          "displayName": "EvidenceId",
-          "required": false,
           "typeClasses": []
         },
         "executionMode": {
@@ -803,15 +884,6 @@
               }
             }
           }
-        },
-        "hostId": {
-          "dataType": {
-            "type": "string"
-          },
-          "description": "",
-          "displayName": "HostId",
-          "required": false,
-          "typeClasses": []
         },
         "isActive": {
           "dataType": {
@@ -831,12 +903,48 @@
           "required": true,
           "typeClasses": []
         },
+        "ontologyVerificationState": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "OntologyVerificationState",
+          "required": false,
+          "typeClasses": []
+        },
         "quorumThreshold": {
+          "dataType": {
+            "type": "double"
+          },
+          "description": "",
+          "displayName": "QuorumThreshold",
+          "required": true,
+          "typeClasses": []
+        },
+        "registeredAt": {
+          "dataType": {
+            "type": "timestamp"
+          },
+          "description": "",
+          "displayName": "RegisteredAt",
+          "required": false,
+          "typeClasses": []
+        },
+        "repositoryAnchorId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "RepositoryAnchorId",
+          "required": false,
+          "typeClasses": []
+        },
+        "setEpoch": {
           "dataType": {
             "type": "integer"
           },
           "description": "",
-          "displayName": "QuorumThreshold",
+          "displayName": "SetEpoch",
           "required": true,
           "typeClasses": []
         },
@@ -849,30 +957,12 @@
           "required": false,
           "typeClasses": []
         },
-        "upgradeId": {
-          "dataType": {
-            "type": "string"
-          },
-          "description": "",
-          "displayName": "UpgradeId",
-          "required": false,
-          "typeClasses": []
-        },
         "validationDigest": {
           "dataType": {
             "type": "string"
           },
           "description": "",
           "displayName": "ValidationDigest",
-          "required": true,
-          "typeClasses": []
-        },
-        "validatorSetId": {
-          "dataType": {
-            "type": "string"
-          },
-          "description": "",
-          "displayName": "ValidatorSetId",
           "required": true,
           "typeClasses": []
         }
@@ -882,7 +972,7 @@
     },
     "rotate-bridge-signing-key": {
       "apiName": "rotate-bridge-signing-key",
-      "description": "Rotate the signing key fingerprint for a bridge signer instance.",
+      "description": "Initiates a key rotation for the bridge signer's attestation key.",
       "displayName": "Rotate Bridge Signing Key",
       "operations": [
         {
@@ -891,13 +981,22 @@
         }
       ],
       "parameters": {
-        "bridgeSignerId": {
+        "attestationsSigned": {
+          "dataType": {
+            "type": "integer"
+          },
+          "description": "",
+          "displayName": "AttestationsSigned",
+          "required": false,
+          "typeClasses": []
+        },
+        "canonicalTargetId": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "BridgeSignerId",
-          "required": true,
+          "displayName": "CanonicalTargetId",
+          "required": false,
           "typeClasses": []
         },
         "chainId": {
@@ -906,7 +1005,7 @@
           },
           "description": "",
           "displayName": "ChainId",
-          "required": false,
+          "required": true,
           "typeClasses": []
         },
         "createdAt": {
@@ -924,6 +1023,15 @@
           },
           "description": "",
           "displayName": "EgressPermitted",
+          "required": true,
+          "typeClasses": []
+        },
+        "entityId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "EntityId",
           "required": true,
           "typeClasses": []
         },
@@ -989,48 +1097,39 @@
             }
           }
         },
-        "hostId": {
-          "dataType": {
-            "type": "string"
-          },
-          "description": "",
-          "displayName": "HostId",
-          "required": false,
-          "typeClasses": []
-        },
-        "isOperational": {
-          "dataType": {
-            "type": "boolean"
-          },
-          "description": "",
-          "displayName": "IsOperational",
-          "required": false,
-          "typeClasses": []
-        },
-        "lastSignedAt": {
+        "keyRotatedAt": {
           "dataType": {
             "type": "timestamp"
           },
           "description": "",
-          "displayName": "LastSignedAt",
+          "displayName": "KeyRotatedAt",
           "required": true,
           "typeClasses": []
         },
-        "relayEndpoint": {
+        "ontologyVerificationState": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "RelayEndpoint",
-          "required": true,
+          "displayName": "OntologyVerificationState",
+          "required": false,
           "typeClasses": []
         },
-        "signingKeyFingerprint": {
+        "repositoryAnchorId": {
           "dataType": {
             "type": "string"
           },
           "description": "",
-          "displayName": "SigningKeyFingerprint",
+          "displayName": "RepositoryAnchorId",
+          "required": false,
+          "typeClasses": []
+        },
+        "signingKeyId": {
+          "dataType": {
+            "type": "string"
+          },
+          "description": "",
+          "displayName": "SigningKeyId",
           "required": true,
           "typeClasses": []
         },
@@ -1051,6 +1150,15 @@
           "displayName": "ValidationDigest",
           "required": true,
           "typeClasses": []
+        },
+        "watcherActive": {
+          "dataType": {
+            "type": "boolean"
+          },
+          "description": "",
+          "displayName": "WatcherActive",
+          "required": false,
+          "typeClasses": []
         }
       },
       "rid": "ri.action.rotate-bridge-signing-key",
@@ -1059,117 +1167,109 @@
   },
   "actionTypesFullMetadata": {},
   "interfaceTypes": {
-    "DomainGovernedArtifact": {
+    "gov.DomainGovernedArtifact": {
       "allExtendsInterfaces": [],
       "allLinks": {},
       "allProperties": {
-        "egressPermitted": {
-          "apiName": "egressPermitted",
+        "gov.egressPermitted": {
+          "apiName": "gov.egressPermitted",
           "dataType": {
             "type": "boolean"
           },
-          "description": "Green-Cross ADR-2608130100 egress posture (false by default).",
-          "displayName": "Egress Permitted",
+          "displayName": "gov.egressPermitted",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.egressPermitted",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.egressPermitted",
           "typeClasses": []
         },
-        "executionMode": {
-          "apiName": "executionMode",
+        "gov.executionMode": {
+          "apiName": "gov.executionMode",
           "dataType": {
             "type": "string"
           },
-          "description": "Palantir OSDK governed execution mode.",
-          "displayName": "Execution Mode",
+          "displayName": "gov.executionMode",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.executionMode",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.executionMode",
           "typeClasses": []
         },
-        "governanceStatus": {
-          "apiName": "governanceStatus",
+        "gov.governanceStatus": {
+          "apiName": "gov.governanceStatus",
           "dataType": {
             "type": "string"
           },
-          "description": "Fail-closed OSDK governance state.",
-          "displayName": "Governance Status",
+          "displayName": "gov.governanceStatus",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.governanceStatus",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.governanceStatus",
           "typeClasses": []
         },
-        "validationDigest": {
-          "apiName": "validationDigest",
+        "gov.validationDigest": {
+          "apiName": "gov.validationDigest",
           "dataType": {
             "type": "string"
           },
-          "description": "SHA-256 digest binding VALIDATE_ONLY admission to VALIDATE_AND_EXECUTE.",
-          "displayName": "Validation Digest",
+          "displayName": "gov.validationDigest",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.validationDigest",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.validationDigest",
           "typeClasses": []
         }
       },
       "allPropertiesV2": {},
-      "apiName": "DomainGovernedArtifact",
-      "description": "Common governed interface for cloud-itonami/app-itonami-torihiki-node under ADR-2608130100 and ADR-0093.",
+      "apiName": "gov.DomainGovernedArtifact",
+      "description": "Canonical governed artifact interface imported from west-manifest governance-core.",
       "displayName": "DomainGovernedArtifact",
       "extendsInterfaces": [],
       "implementedByObjectTypes": [],
       "links": {},
       "properties": {
-        "egressPermitted": {
-          "apiName": "egressPermitted",
+        "gov.egressPermitted": {
+          "apiName": "gov.egressPermitted",
           "dataType": {
             "type": "boolean"
           },
-          "description": "Green-Cross ADR-2608130100 egress posture (false by default).",
-          "displayName": "Egress Permitted",
+          "displayName": "gov.egressPermitted",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.egressPermitted",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.egressPermitted",
           "typeClasses": []
         },
-        "executionMode": {
-          "apiName": "executionMode",
+        "gov.executionMode": {
+          "apiName": "gov.executionMode",
           "dataType": {
             "type": "string"
           },
-          "description": "Palantir OSDK governed execution mode.",
-          "displayName": "Execution Mode",
+          "displayName": "gov.executionMode",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.executionMode",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.executionMode",
           "typeClasses": []
         },
-        "governanceStatus": {
-          "apiName": "governanceStatus",
+        "gov.governanceStatus": {
+          "apiName": "gov.governanceStatus",
           "dataType": {
             "type": "string"
           },
-          "description": "Fail-closed OSDK governance state.",
-          "displayName": "Governance Status",
+          "displayName": "gov.governanceStatus",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.governanceStatus",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.governanceStatus",
           "typeClasses": []
         },
-        "validationDigest": {
-          "apiName": "validationDigest",
+        "gov.validationDigest": {
+          "apiName": "gov.validationDigest",
           "dataType": {
             "type": "string"
           },
-          "description": "SHA-256 digest binding VALIDATE_ONLY admission to VALIDATE_AND_EXECUTE.",
-          "displayName": "Validation Digest",
+          "displayName": "gov.validationDigest",
           "required": false,
-          "rid": "ri.interface.DomainGovernedArtifact.validationDigest",
+          "rid": "ri.interface.gov.DomainGovernedArtifact.gov.validationDigest",
           "typeClasses": []
         }
       },
       "propertiesV2": {},
-      "rid": "ri.interface.DomainGovernedArtifact"
+      "rid": "ri.interface.gov.DomainGovernedArtifact"
     }
   },
   "objectTypes": {
     "BridgeSigner": {
       "implementsInterfaces": [],
       "implementsInterfaces2": {
-        "DomainGovernedArtifact": {
+        "gov.DomainGovernedArtifact": {
           "actionTypes": {},
           "links": {},
           "properties": {},
@@ -1178,11 +1278,10 @@
       },
       "linkTypes": [
         {
-          "apiName": "operatorHost",
-          "cardinality": "ONE",
-          "displayName": "operatorHost",
-          "foreignKeyPropertyApiName": "hostId",
-          "linkTypeRid": "ri.OperatorHost.host-bridge-signer.BridgeSigner",
+          "apiName": "operatorHosts",
+          "cardinality": "MANY",
+          "displayName": "operatorHosts",
+          "linkTypeRid": "ri.BridgeSigner.bridge-signer-host.OperatorHost",
           "objectTypeApiName": "OperatorHost",
           "status": "ACTIVE"
         }
@@ -1191,7 +1290,7 @@
         "aliases": [],
         "apiName": "BridgeSigner",
         "datasources": [],
-        "description": "A bridge watcher/signer instance responsible for cross-chain attestation and relay signing.",
+        "description": "A bridge watcher/signer entity responsible for cross-chain attestation signing.",
         "displayName": "Bridge Signer",
         "icon": {
           "color": "#2D72D2",
@@ -1199,14 +1298,26 @@
           "type": "blueprint"
         },
         "pluralDisplayName": "",
-        "primaryKey": "bridgeSignerId",
+        "primaryKey": "entityId",
         "properties": {
-          "bridgeSignerId": {
+          "attestationsSigned": {
+            "dataType": {
+              "type": "integer"
+            },
+            "displayName": "AttestationsSigned",
+            "rid": "ri.BridgeSigner.attestationsSigned",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "canonicalTargetId": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "BridgeSignerId",
-            "rid": "ri.BridgeSigner.bridgeSignerId",
+            "displayName": "CanonicalTargetId",
+            "rid": "ri.BridgeSigner.canonicalTargetId",
             "status": {
               "type": "active"
             },
@@ -1249,6 +1360,18 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
+          "entityId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "EntityId",
+            "rid": "ri.BridgeSigner.entityId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
           "executionMode": {
             "dataType": {
               "type": "string"
@@ -1273,60 +1396,48 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "hostId": {
-            "dataType": {
-              "type": "string"
-            },
-            "displayName": "HostId",
-            "rid": "ri.BridgeSigner.hostId",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
-          "isOperational": {
-            "dataType": {
-              "type": "boolean"
-            },
-            "displayName": "IsOperational",
-            "rid": "ri.BridgeSigner.isOperational",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
-          "lastSignedAt": {
+          "keyRotatedAt": {
             "dataType": {
               "type": "timestamp"
             },
-            "displayName": "LastSignedAt",
-            "rid": "ri.BridgeSigner.lastSignedAt",
+            "displayName": "KeyRotatedAt",
+            "rid": "ri.BridgeSigner.keyRotatedAt",
             "status": {
               "type": "active"
             },
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "relayEndpoint": {
+          "ontologyVerificationState": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "RelayEndpoint",
-            "rid": "ri.BridgeSigner.relayEndpoint",
+            "displayName": "OntologyVerificationState",
+            "rid": "ri.BridgeSigner.ontologyVerificationState",
             "status": {
               "type": "active"
             },
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "signingKeyFingerprint": {
+          "repositoryAnchorId": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "SigningKeyFingerprint",
-            "rid": "ri.BridgeSigner.signingKeyFingerprint",
+            "displayName": "RepositoryAnchorId",
+            "rid": "ri.BridgeSigner.repositoryAnchorId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "signingKeyId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "SigningKeyId",
+            "rid": "ri.BridgeSigner.signingKeyId",
             "status": {
               "type": "active"
             },
@@ -1356,18 +1467,30 @@
             },
             "typeClasses": [],
             "visibility": "NORMAL"
+          },
+          "watcherActive": {
+            "dataType": {
+              "type": "boolean"
+            },
+            "displayName": "WatcherActive",
+            "rid": "ri.BridgeSigner.watcherActive",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
           }
         },
         "rid": "ri.BridgeSigner",
         "status": "ACTIVE",
-        "titleProperty": "bridgeSignerId"
+        "titleProperty": "entityId"
       },
       "sharedPropertyTypeMapping": {}
     },
     "EpochRecord": {
       "implementsInterfaces": [],
       "implementsInterfaces2": {
-        "DomainGovernedArtifact": {
+        "gov.DomainGovernedArtifact": {
           "actionTypes": {},
           "links": {},
           "properties": {},
@@ -1376,11 +1499,21 @@
       },
       "linkTypes": [
         {
-          "apiName": "validatorSets",
-          "cardinality": "MANY",
-          "displayName": "validatorSets",
-          "linkTypeRid": "ri.EpochRecord.epoch-validator-set.ValidatorSet",
+          "apiName": "validatorSet",
+          "cardinality": "ONE",
+          "displayName": "validatorSet",
+          "foreignKeyPropertyApiName": "entityId",
+          "linkTypeRid": "ri.ValidatorSet.validator-set-epoch.EpochRecord",
           "objectTypeApiName": "ValidatorSet",
+          "status": "ACTIVE"
+        },
+        {
+          "apiName": "operatorHosts",
+          "cardinality": "ONE",
+          "displayName": "operatorHosts",
+          "foreignKeyPropertyApiName": "entityId",
+          "linkTypeRid": "ri.OperatorHost.operator-host-epoch.EpochRecord",
+          "objectTypeApiName": "OperatorHost",
           "status": "ACTIVE"
         }
       ],
@@ -1388,7 +1521,7 @@
         "aliases": [],
         "apiName": "EpochRecord",
         "datasources": [],
-        "description": "A record of a consensus epoch including its handoff state, validator transitions, and timing.",
+        "description": "A record of a consensus epoch including its handoff state and validator transitions.",
         "displayName": "Epoch Record",
         "icon": {
           "color": "#2D72D2",
@@ -1396,14 +1529,26 @@
           "type": "blueprint"
         },
         "pluralDisplayName": "",
-        "primaryKey": "epochId",
+        "primaryKey": "entityId",
         "properties": {
-          "blockHeight": {
+          "canonicalTargetId": {
             "dataType": {
-              "type": "integer"
+              "type": "string"
             },
-            "displayName": "BlockHeight",
-            "rid": "ri.EpochRecord.blockHeight",
+            "displayName": "CanonicalTargetId",
+            "rid": "ri.EpochRecord.canonicalTargetId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "completedAt": {
+            "dataType": {
+              "type": "timestamp"
+            },
+            "displayName": "CompletedAt",
+            "rid": "ri.EpochRecord.completedAt",
             "status": {
               "type": "active"
             },
@@ -1434,24 +1579,12 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "endedAt": {
-            "dataType": {
-              "type": "timestamp"
-            },
-            "displayName": "EndedAt",
-            "rid": "ri.EpochRecord.endedAt",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
-          "epochId": {
+          "entityId": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "EpochId",
-            "rid": "ri.EpochRecord.epochId",
+            "displayName": "EntityId",
+            "rid": "ri.EpochRecord.entityId",
             "status": {
               "type": "active"
             },
@@ -1494,12 +1627,36 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "handoffCompleted": {
+          "handoffComplete": {
             "dataType": {
               "type": "boolean"
             },
-            "displayName": "HandoffCompleted",
-            "rid": "ri.EpochRecord.handoffCompleted",
+            "displayName": "HandoffComplete",
+            "rid": "ri.EpochRecord.handoffComplete",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "ontologyVerificationState": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "OntologyVerificationState",
+            "rid": "ri.EpochRecord.ontologyVerificationState",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "repositoryAnchorId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "RepositoryAnchorId",
+            "rid": "ri.EpochRecord.repositoryAnchorId",
             "status": {
               "type": "active"
             },
@@ -1541,18 +1698,30 @@
             },
             "typeClasses": [],
             "visibility": "NORMAL"
+          },
+          "validatorCount": {
+            "dataType": {
+              "type": "integer"
+            },
+            "displayName": "ValidatorCount",
+            "rid": "ri.EpochRecord.validatorCount",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
           }
         },
         "rid": "ri.EpochRecord",
         "status": "ACTIVE",
-        "titleProperty": "epochId"
+        "titleProperty": "entityId"
       },
       "sharedPropertyTypeMapping": {}
     },
     "EquivocationEvidence": {
       "implementsInterfaces": [],
       "implementsInterfaces2": {
-        "DomainGovernedArtifact": {
+        "gov.DomainGovernedArtifact": {
           "actionTypes": {},
           "links": {},
           "properties": {},
@@ -1564,7 +1733,7 @@
           "apiName": "validatorSets",
           "cardinality": "MANY",
           "displayName": "validatorSets",
-          "linkTypeRid": "ri.EquivocationEvidence.evidence-validator.ValidatorSet",
+          "linkTypeRid": "ri.EquivocationEvidence.equivocation-validator-set.ValidatorSet",
           "objectTypeApiName": "ValidatorSet",
           "status": "ACTIVE"
         }
@@ -1573,7 +1742,7 @@
         "aliases": [],
         "apiName": "EquivocationEvidence",
         "datasources": [],
-        "description": "Cryptographic evidence of a validator signing conflicting blocks or messages, used for slashing.",
+        "description": "A record of detected validator equivocation used for slashing and governance.",
         "displayName": "Equivocation Evidence",
         "icon": {
           "color": "#2D72D2",
@@ -1581,26 +1750,14 @@
           "type": "blueprint"
         },
         "pluralDisplayName": "",
-        "primaryKey": "evidenceId",
+        "primaryKey": "entityId",
         "properties": {
-          "blockHeightA": {
+          "canonicalTargetId": {
             "dataType": {
-              "type": "integer"
+              "type": "string"
             },
-            "displayName": "BlockHeightA",
-            "rid": "ri.EquivocationEvidence.blockHeightA",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
-          "blockHeightB": {
-            "dataType": {
-              "type": "integer"
-            },
-            "displayName": "BlockHeightB",
-            "rid": "ri.EquivocationEvidence.blockHeightB",
+            "displayName": "CanonicalTargetId",
+            "rid": "ri.EquivocationEvidence.canonicalTargetId",
             "status": {
               "type": "active"
             },
@@ -1619,18 +1776,6 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "detectedAt": {
-            "dataType": {
-              "type": "timestamp"
-            },
-            "displayName": "DetectedAt",
-            "rid": "ri.EquivocationEvidence.detectedAt",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
           "egressPermitted": {
             "dataType": {
               "type": "boolean"
@@ -1643,12 +1788,36 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "evidenceId": {
+          "entityId": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "EvidenceId",
-            "rid": "ri.EquivocationEvidence.evidenceId",
+            "displayName": "EntityId",
+            "rid": "ri.EquivocationEvidence.entityId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "epochNumber": {
+            "dataType": {
+              "type": "integer"
+            },
+            "displayName": "EpochNumber",
+            "rid": "ri.EquivocationEvidence.epochNumber",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "evidenceDigest": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "EvidenceDigest",
+            "rid": "ri.EquivocationEvidence.evidenceDigest",
             "status": {
               "type": "active"
             },
@@ -1667,6 +1836,18 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
+          "filedAt": {
+            "dataType": {
+              "type": "timestamp"
+            },
+            "displayName": "FiledAt",
+            "rid": "ri.EquivocationEvidence.filedAt",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
           "governanceStatus": {
             "dataType": {
               "type": "string"
@@ -1679,12 +1860,12 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "isVerified": {
+          "isConfirmed": {
             "dataType": {
               "type": "boolean"
             },
-            "displayName": "IsVerified",
-            "rid": "ri.EquivocationEvidence.isVerified",
+            "displayName": "IsConfirmed",
+            "rid": "ri.EquivocationEvidence.isConfirmed",
             "status": {
               "type": "active"
             },
@@ -1697,6 +1878,30 @@
             },
             "displayName": "OffendingValidatorId",
             "rid": "ri.EquivocationEvidence.offendingValidatorId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "ontologyVerificationState": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "OntologyVerificationState",
+            "rid": "ri.EquivocationEvidence.ontologyVerificationState",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "repositoryAnchorId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "RepositoryAnchorId",
+            "rid": "ri.EquivocationEvidence.repositoryAnchorId",
             "status": {
               "type": "active"
             },
@@ -1730,14 +1935,14 @@
         },
         "rid": "ri.EquivocationEvidence",
         "status": "ACTIVE",
-        "titleProperty": "evidenceId"
+        "titleProperty": "entityId"
       },
       "sharedPropertyTypeMapping": {}
     },
     "GovernedUpgrade": {
       "implementsInterfaces": [],
       "implementsInterfaces2": {
-        "DomainGovernedArtifact": {
+        "gov.DomainGovernedArtifact": {
           "actionTypes": {},
           "links": {},
           "properties": {},
@@ -1746,10 +1951,10 @@
       },
       "linkTypes": [
         {
-          "apiName": "validatorSets",
+          "apiName": "approvingValidatorSets",
           "cardinality": "MANY",
-          "displayName": "validatorSets",
-          "linkTypeRid": "ri.GovernedUpgrade.upgrade-validator-set.ValidatorSet",
+          "displayName": "approvingValidatorSets",
+          "linkTypeRid": "ri.GovernedUpgrade.governed-upgrade-approver.ValidatorSet",
           "objectTypeApiName": "ValidatorSet",
           "status": "ACTIVE"
         }
@@ -1758,7 +1963,7 @@
         "aliases": [],
         "apiName": "GovernedUpgrade",
         "datasources": [],
-        "description": "A proposal or execution of a governed upgrade to the node software, requiring validator set approval.",
+        "description": "A proposal or record of a governed protocol upgrade requiring quorum approval.",
         "displayName": "Governed Upgrade",
         "icon": {
           "color": "#2D72D2",
@@ -1766,14 +1971,14 @@
           "type": "blueprint"
         },
         "pluralDisplayName": "",
-        "primaryKey": "upgradeId",
+        "primaryKey": "entityId",
         "properties": {
-          "approvalVotes": {
+          "approvalCount": {
             "dataType": {
               "type": "integer"
             },
-            "displayName": "ApprovalVotes",
-            "rid": "ri.GovernedUpgrade.approvalVotes",
+            "displayName": "ApprovalCount",
+            "rid": "ri.GovernedUpgrade.approvalCount",
             "status": {
               "type": "active"
             },
@@ -1786,6 +1991,18 @@
             },
             "displayName": "ApprovedAt",
             "rid": "ri.GovernedUpgrade.approvedAt",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "canonicalTargetId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "CanonicalTargetId",
+            "rid": "ri.GovernedUpgrade.canonicalTargetId",
             "status": {
               "type": "active"
             },
@@ -1816,12 +2033,12 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "executedAt": {
+          "entityId": {
             "dataType": {
-              "type": "timestamp"
+              "type": "string"
             },
-            "displayName": "ExecutedAt",
-            "rid": "ri.GovernedUpgrade.executedAt",
+            "displayName": "EntityId",
+            "rid": "ri.GovernedUpgrade.entityId",
             "status": {
               "type": "active"
             },
@@ -1852,12 +2069,24 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "isExecuted": {
+          "isApproved": {
             "dataType": {
               "type": "boolean"
             },
-            "displayName": "IsExecuted",
-            "rid": "ri.GovernedUpgrade.isExecuted",
+            "displayName": "IsApproved",
+            "rid": "ri.GovernedUpgrade.isApproved",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "ontologyVerificationState": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "OntologyVerificationState",
+            "rid": "ri.GovernedUpgrade.ontologyVerificationState",
             "status": {
               "type": "active"
             },
@@ -1876,12 +2105,12 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "targetVersion": {
+          "repositoryAnchorId": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "TargetVersion",
-            "rid": "ri.GovernedUpgrade.targetVersion",
+            "displayName": "RepositoryAnchorId",
+            "rid": "ri.GovernedUpgrade.repositoryAnchorId",
             "status": {
               "type": "active"
             },
@@ -1900,12 +2129,12 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "upgradeId": {
+          "upgradeVersion": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "UpgradeId",
-            "rid": "ri.GovernedUpgrade.upgradeId",
+            "displayName": "UpgradeVersion",
+            "rid": "ri.GovernedUpgrade.upgradeVersion",
             "status": {
               "type": "active"
             },
@@ -1927,14 +2156,14 @@
         },
         "rid": "ri.GovernedUpgrade",
         "status": "ACTIVE",
-        "titleProperty": "upgradeId"
+        "titleProperty": "entityId"
       },
       "sharedPropertyTypeMapping": {}
     },
     "OperatorHost": {
       "implementsInterfaces": [],
       "implementsInterfaces2": {
-        "DomainGovernedArtifact": {
+        "gov.DomainGovernedArtifact": {
           "actionTypes": {},
           "links": {},
           "properties": {},
@@ -1943,19 +2172,20 @@
       },
       "linkTypes": [
         {
-          "apiName": "validatorSets",
-          "cardinality": "MANY",
-          "displayName": "validatorSets",
-          "linkTypeRid": "ri.OperatorHost.host-validator-set.ValidatorSet",
-          "objectTypeApiName": "ValidatorSet",
+          "apiName": "bridgeSigners",
+          "cardinality": "ONE",
+          "displayName": "bridgeSigners",
+          "foreignKeyPropertyApiName": "entityId",
+          "linkTypeRid": "ri.BridgeSigner.bridge-signer-host.OperatorHost",
+          "objectTypeApiName": "BridgeSigner",
           "status": "ACTIVE"
         },
         {
-          "apiName": "bridgeSigners",
+          "apiName": "epochRecords",
           "cardinality": "MANY",
-          "displayName": "bridgeSigners",
-          "linkTypeRid": "ri.OperatorHost.host-bridge-signer.BridgeSigner",
-          "objectTypeApiName": "BridgeSigner",
+          "displayName": "epochRecords",
+          "linkTypeRid": "ri.OperatorHost.operator-host-epoch.EpochRecord",
+          "objectTypeApiName": "EpochRecord",
           "status": "ACTIVE"
         }
       ],
@@ -1963,7 +2193,7 @@
         "aliases": [],
         "apiName": "OperatorHost",
         "datasources": [],
-        "description": "A physical or virtual host running a torihiki peer node, tracked for deployment and health.",
+        "description": "A physical or virtual host running a torihiki node instance.",
         "displayName": "Operator Host",
         "icon": {
           "color": "#2D72D2",
@@ -1971,8 +2201,20 @@
           "type": "blueprint"
         },
         "pluralDisplayName": "",
-        "primaryKey": "hostId",
+        "primaryKey": "entityId",
         "properties": {
+          "canonicalTargetId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "CanonicalTargetId",
+            "rid": "ri.OperatorHost.canonicalTargetId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
           "createdAt": {
             "dataType": {
               "type": "timestamp"
@@ -1985,24 +2227,24 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "deploymentUnit": {
-            "dataType": {
-              "type": "string"
-            },
-            "displayName": "DeploymentUnit",
-            "rid": "ri.OperatorHost.deploymentUnit",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
           "egressPermitted": {
             "dataType": {
               "type": "boolean"
             },
             "displayName": "EgressPermitted",
             "rid": "ri.OperatorHost.egressPermitted",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "entityId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "EntityId",
+            "rid": "ri.OperatorHost.entityId",
             "status": {
               "type": "active"
             },
@@ -2033,18 +2275,6 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "hostId": {
-            "dataType": {
-              "type": "string"
-            },
-            "displayName": "HostId",
-            "rid": "ri.OperatorHost.hostId",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
           "hostname": {
             "dataType": {
               "type": "string"
@@ -2069,24 +2299,48 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "lastHealthCheckAt": {
+          "lastHealthCheck": {
             "dataType": {
               "type": "timestamp"
             },
-            "displayName": "LastHealthCheckAt",
-            "rid": "ri.OperatorHost.lastHealthCheckAt",
+            "displayName": "LastHealthCheck",
+            "rid": "ri.OperatorHost.lastHealthCheck",
             "status": {
               "type": "active"
             },
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "nodeVersion": {
+          "ontologyVerificationState": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "NodeVersion",
-            "rid": "ri.OperatorHost.nodeVersion",
+            "displayName": "OntologyVerificationState",
+            "rid": "ri.OperatorHost.ontologyVerificationState",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "region": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "Region",
+            "rid": "ri.OperatorHost.region",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "repositoryAnchorId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "RepositoryAnchorId",
+            "rid": "ri.OperatorHost.repositoryAnchorId",
             "status": {
               "type": "active"
             },
@@ -2099,6 +2353,18 @@
             },
             "displayName": "UpdatedAt",
             "rid": "ri.OperatorHost.updatedAt",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "uptimeSeconds": {
+            "dataType": {
+              "type": "integer"
+            },
+            "displayName": "UptimeSeconds",
+            "rid": "ri.OperatorHost.uptimeSeconds",
             "status": {
               "type": "active"
             },
@@ -2120,14 +2386,14 @@
         },
         "rid": "ri.OperatorHost",
         "status": "ACTIVE",
-        "titleProperty": "hostId"
+        "titleProperty": "entityId"
       },
       "sharedPropertyTypeMapping": {}
     },
     "ValidatorSet": {
       "implementsInterfaces": [],
       "implementsInterfaces2": {
-        "DomainGovernedArtifact": {
+        "gov.DomainGovernedArtifact": {
           "actionTypes": {},
           "links": {},
           "properties": {},
@@ -2136,39 +2402,47 @@
       },
       "linkTypes": [
         {
-          "apiName": "epochRecord",
-          "cardinality": "ONE",
-          "displayName": "epochRecord",
-          "foreignKeyPropertyApiName": "epochId",
-          "linkTypeRid": "ri.EpochRecord.epoch-validator-set.ValidatorSet",
+          "apiName": "epochRecords",
+          "cardinality": "MANY",
+          "displayName": "epochRecords",
+          "linkTypeRid": "ri.ValidatorSet.validator-set-epoch.EpochRecord",
           "objectTypeApiName": "EpochRecord",
           "status": "ACTIVE"
         },
         {
-          "apiName": "operatorHost",
+          "apiName": "governedUpgrades",
           "cardinality": "ONE",
-          "displayName": "operatorHost",
-          "foreignKeyPropertyApiName": "hostId",
-          "linkTypeRid": "ri.OperatorHost.host-validator-set.ValidatorSet",
-          "objectTypeApiName": "OperatorHost",
-          "status": "ACTIVE"
-        },
-        {
-          "apiName": "governedUpgrade",
-          "cardinality": "ONE",
-          "displayName": "governedUpgrade",
-          "foreignKeyPropertyApiName": "upgradeId",
-          "linkTypeRid": "ri.GovernedUpgrade.upgrade-validator-set.ValidatorSet",
+          "displayName": "governedUpgrades",
+          "foreignKeyPropertyApiName": "entityId",
+          "linkTypeRid": "ri.GovernedUpgrade.governed-upgrade-approver.ValidatorSet",
           "objectTypeApiName": "GovernedUpgrade",
           "status": "ACTIVE"
         },
         {
-          "apiName": "equivocationEvidence",
+          "apiName": "equivocationEvidences",
           "cardinality": "ONE",
-          "displayName": "equivocationEvidence",
-          "foreignKeyPropertyApiName": "evidenceId",
-          "linkTypeRid": "ri.EquivocationEvidence.evidence-validator.ValidatorSet",
+          "displayName": "equivocationEvidences",
+          "foreignKeyPropertyApiName": "entityId",
+          "linkTypeRid": "ri.EquivocationEvidence.equivocation-validator-set.ValidatorSet",
           "objectTypeApiName": "EquivocationEvidence",
+          "status": "ACTIVE"
+        },
+        {
+          "apiName": "repositoryAnchor",
+          "cardinality": "ONE",
+          "displayName": "repositoryAnchor",
+          "foreignKeyPropertyApiName": "repositoryAnchorId",
+          "linkTypeRid": "ri.gov.RepositoryAnchor.torihiki-node-ontology-to-repository-anchor.ValidatorSet",
+          "objectTypeApiName": "gov.RepositoryAnchor",
+          "status": "ACTIVE"
+        },
+        {
+          "apiName": "canonicalDomain",
+          "cardinality": "ONE",
+          "displayName": "canonicalDomain",
+          "foreignKeyPropertyApiName": "canonicalTargetId",
+          "linkTypeRid": "ri.oac.SekaiShushuDomain.torihiki-node-ontology-to-canonical-parent.ValidatorSet",
+          "objectTypeApiName": "oac.SekaiShushuDomain",
           "status": "ACTIVE"
         }
       ],
@@ -2176,7 +2450,7 @@
         "aliases": [],
         "apiName": "ValidatorSet",
         "datasources": [],
-        "description": "A BFT validator set tracked as chain state, governing which nodes participate in consensus for a given epoch.",
+        "description": "A registered set of validators participating in BFT consensus for the torihiki network.",
         "displayName": "Validator Set",
         "icon": {
           "color": "#2D72D2",
@@ -2184,14 +2458,14 @@
           "type": "blueprint"
         },
         "pluralDisplayName": "",
-        "primaryKey": "validatorSetId",
+        "primaryKey": "entityId",
         "properties": {
-          "activatedAt": {
+          "canonicalTargetId": {
             "dataType": {
-              "type": "timestamp"
+              "type": "string"
             },
-            "displayName": "ActivatedAt",
-            "rid": "ri.ValidatorSet.activatedAt",
+            "displayName": "CanonicalTargetId",
+            "rid": "ri.ValidatorSet.canonicalTargetId",
             "status": {
               "type": "active"
             },
@@ -2222,36 +2496,12 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "epochId": {
+          "entityId": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "EpochId",
-            "rid": "ri.ValidatorSet.epochId",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
-          "epochIndex": {
-            "dataType": {
-              "type": "integer"
-            },
-            "displayName": "EpochIndex",
-            "rid": "ri.ValidatorSet.epochIndex",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
-          "evidenceId": {
-            "dataType": {
-              "type": "string"
-            },
-            "displayName": "EvidenceId",
-            "rid": "ri.ValidatorSet.evidenceId",
+            "displayName": "EntityId",
+            "rid": "ri.ValidatorSet.entityId",
             "status": {
               "type": "active"
             },
@@ -2282,18 +2532,6 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "hostId": {
-            "dataType": {
-              "type": "string"
-            },
-            "displayName": "HostId",
-            "rid": "ri.ValidatorSet.hostId",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
           "isActive": {
             "dataType": {
               "type": "boolean"
@@ -2318,12 +2556,60 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
+          "ontologyVerificationState": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "OntologyVerificationState",
+            "rid": "ri.ValidatorSet.ontologyVerificationState",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
           "quorumThreshold": {
             "dataType": {
-              "type": "integer"
+              "type": "double"
             },
             "displayName": "QuorumThreshold",
             "rid": "ri.ValidatorSet.quorumThreshold",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "registeredAt": {
+            "dataType": {
+              "type": "timestamp"
+            },
+            "displayName": "RegisteredAt",
+            "rid": "ri.ValidatorSet.registeredAt",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "repositoryAnchorId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "RepositoryAnchorId",
+            "rid": "ri.ValidatorSet.repositoryAnchorId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "setEpoch": {
+            "dataType": {
+              "type": "integer"
+            },
+            "displayName": "SetEpoch",
+            "rid": "ri.ValidatorSet.setEpoch",
             "status": {
               "type": "active"
             },
@@ -2342,18 +2628,6 @@
             "typeClasses": [],
             "visibility": "NORMAL"
           },
-          "upgradeId": {
-            "dataType": {
-              "type": "string"
-            },
-            "displayName": "UpgradeId",
-            "rid": "ri.ValidatorSet.upgradeId",
-            "status": {
-              "type": "active"
-            },
-            "typeClasses": [],
-            "visibility": "NORMAL"
-          },
           "validationDigest": {
             "dataType": {
               "type": "string"
@@ -2365,13 +2639,70 @@
             },
             "typeClasses": [],
             "visibility": "NORMAL"
-          },
-          "validatorSetId": {
+          }
+        },
+        "rid": "ri.ValidatorSet",
+        "status": "ACTIVE",
+        "titleProperty": "entityId"
+      },
+      "sharedPropertyTypeMapping": {}
+    },
+    "gov.RepositoryAnchor": {
+      "implementsInterfaces": [],
+      "implementsInterfaces2": {},
+      "linkTypes": [
+        {
+          "apiName": "torihikiNodeOntologyGovernedRecords",
+          "cardinality": "MANY",
+          "displayName": "torihikiNodeOntologyGovernedRecords",
+          "linkTypeRid": "ri.gov.RepositoryAnchor.torihiki-node-ontology-to-repository-anchor.ValidatorSet",
+          "objectTypeApiName": "ValidatorSet",
+          "status": "ACTIVE"
+        }
+      ],
+      "objectType": {
+        "aliases": [],
+        "apiName": "gov.RepositoryAnchor",
+        "datasources": [],
+        "displayName": "Repository Anchor",
+        "icon": {
+          "color": "#2D72D2",
+          "name": "cube",
+          "type": "blueprint"
+        },
+        "pluralDisplayName": "",
+        "primaryKey": "repoId",
+        "properties": {
+          "org": {
             "dataType": {
               "type": "string"
             },
-            "displayName": "ValidatorSetId",
-            "rid": "ri.ValidatorSet.validatorSetId",
+            "displayName": "Owned Organization",
+            "rid": "ri.gov.RepositoryAnchor.org",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "repoId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "Repository ID",
+            "rid": "ri.gov.RepositoryAnchor.repoId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "verificationState": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "Verification State",
+            "rid": "ri.gov.RepositoryAnchor.verificationState",
             "status": {
               "type": "active"
             },
@@ -2379,59 +2710,112 @@
             "visibility": "NORMAL"
           }
         },
-        "rid": "ri.ValidatorSet",
+        "rid": "ri.gov.RepositoryAnchor",
         "status": "ACTIVE",
-        "titleProperty": "validatorSetId"
+        "titleProperty": "repoId"
+      },
+      "sharedPropertyTypeMapping": {}
+    },
+    "oac.SekaiShushuDomain": {
+      "implementsInterfaces": [],
+      "implementsInterfaces2": {},
+      "linkTypes": [
+        {
+          "apiName": "torihikiNodeOntologyDomainItems",
+          "cardinality": "MANY",
+          "displayName": "torihikiNodeOntologyDomainItems",
+          "linkTypeRid": "ri.oac.SekaiShushuDomain.torihiki-node-ontology-to-canonical-parent.ValidatorSet",
+          "objectTypeApiName": "ValidatorSet",
+          "status": "ACTIVE"
+        }
+      ],
+      "objectType": {
+        "aliases": [],
+        "apiName": "oac.SekaiShushuDomain",
+        "datasources": [],
+        "displayName": "Sekai Shushu Domain",
+        "icon": {
+          "color": "#2D72D2",
+          "name": "cube",
+          "type": "blueprint"
+        },
+        "pluralDisplayName": "",
+        "primaryKey": "domainId",
+        "properties": {
+          "canonicalCode": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "Canonical Code",
+            "rid": "ri.oac.SekaiShushuDomain.canonicalCode",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          },
+          "domainId": {
+            "dataType": {
+              "type": "string"
+            },
+            "displayName": "Canonical Parent ID",
+            "rid": "ri.oac.SekaiShushuDomain.domainId",
+            "status": {
+              "type": "active"
+            },
+            "typeClasses": [],
+            "visibility": "NORMAL"
+          }
+        },
+        "rid": "ri.oac.SekaiShushuDomain",
+        "status": "ACTIVE",
+        "titleProperty": "domainId"
       },
       "sharedPropertyTypeMapping": {}
     }
   },
   "ontology": {
     "apiName": "cloudItonamiAppItonamiTorihikiNode",
-    "description": "Ontology for the torihiki peer-node: BFT consensus, validator sets, epoch handoffs, bridge signing, and governed upgrades across independent operator hosts.",
-    "displayName": "Torihiki Peer Node Ontology",
+    "description": "Ontology for the torihiki peer-node: validator sets, epoch handoffs, bridge signing, governed upgrades, and operator host health tracking.",
+    "displayName": "Torihiki Node Governance Ontology",
     "rid": "ri.ontology.main.ontology.cloud-itonami-app-itonami-torihiki-node-v1"
   },
   "queryTypes": {},
   "sharedPropertyTypes": {
-    "egressPermitted": {
-      "apiName": "egressPermitted",
+    "gov.egressPermitted": {
+      "apiName": "gov.egressPermitted",
       "dataType": {
         "type": "boolean"
       },
-      "description": "Green-Cross ADR-2608130100 egress posture (false by default).",
-      "displayName": "Egress Permitted",
-      "rid": "ri.spt.egressPermitted",
+      "displayName": "gov.egressPermitted",
+      "rid": "ri.spt.gov.egressPermitted",
       "typeClasses": []
     },
-    "executionMode": {
-      "apiName": "executionMode",
+    "gov.executionMode": {
+      "apiName": "gov.executionMode",
       "dataType": {
         "type": "string"
       },
-      "description": "Palantir OSDK governed execution mode.",
-      "displayName": "Execution Mode",
-      "rid": "ri.spt.executionMode",
+      "displayName": "gov.executionMode",
+      "rid": "ri.spt.gov.executionMode",
       "typeClasses": []
     },
-    "governanceStatus": {
-      "apiName": "governanceStatus",
+    "gov.governanceStatus": {
+      "apiName": "gov.governanceStatus",
       "dataType": {
         "type": "string"
       },
-      "description": "Fail-closed OSDK governance state.",
-      "displayName": "Governance Status",
-      "rid": "ri.spt.governanceStatus",
+      "displayName": "gov.governanceStatus",
+      "rid": "ri.spt.gov.governanceStatus",
       "typeClasses": []
     },
-    "validationDigest": {
-      "apiName": "validationDigest",
+    "gov.validationDigest": {
+      "apiName": "gov.validationDigest",
       "dataType": {
         "type": "string"
       },
-      "description": "SHA-256 digest binding VALIDATE_ONLY admission to VALIDATE_AND_EXECUTE.",
-      "displayName": "Validation Digest",
-      "rid": "ri.spt.validationDigest",
+      "displayName": "gov.validationDigest",
+      "rid": "ri.spt.gov.validationDigest",
       "typeClasses": []
     }
   },

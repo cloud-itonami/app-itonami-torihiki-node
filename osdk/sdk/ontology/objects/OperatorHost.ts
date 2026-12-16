@@ -1,8 +1,8 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { ValidatorSet } from './ValidatorSet.js';
 import type { BridgeSigner } from './BridgeSigner.js';
+import type { EpochRecord } from './EpochRecord.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -18,25 +18,34 @@ import type {
 
 export namespace OperatorHost {
   export type PropertyKeys =
+    | 'canonicalTargetId'
     | 'createdAt'
-    | 'deploymentUnit'
     | 'egressPermitted'
+    | 'entityId'
     | 'executionMode'
     | 'governanceStatus'
-    | 'hostId'
     | 'hostname'
     | 'isHealthy'
-    | 'lastHealthCheckAt'
-    | 'nodeVersion'
+    | 'lastHealthCheck'
+    | 'ontologyVerificationState'
+    | 'region'
+    | 'repositoryAnchorId'
     | 'updatedAt'
+    | 'uptimeSeconds'
     | 'validationDigest';
 
   export interface Links {
-    readonly bridgeSigners: BridgeSigner.ObjectSet;
-    readonly validatorSets: ValidatorSet.ObjectSet;
+    readonly bridgeSigners: $SingleLinkAccessor<BridgeSigner>;
+    readonly epochRecords: EpochRecord.ObjectSet;
   }
 
   export interface Props {
+    /**
+     *   property status: active
+     *
+     *   display name: 'CanonicalTargetId'
+     */
+    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -46,15 +55,15 @@ export namespace OperatorHost {
     /**
      *   property status: active
      *
-     *   display name: 'DeploymentUnit'
-     */
-    readonly deploymentUnit: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
      *   display name: 'EgressPermitted'
      */
     readonly egressPermitted: $PropType['boolean'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'EntityId'
+     */
+    readonly entityId: $PropType['string'];
     /**
      *   property status: active
      *
@@ -70,12 +79,6 @@ export namespace OperatorHost {
     /**
      *   property status: active
      *
-     *   display name: 'HostId'
-     */
-    readonly hostId: $PropType['string'];
-    /**
-     *   property status: active
-     *
      *   display name: 'Hostname'
      */
     readonly hostname: $PropType['string'] | undefined;
@@ -88,21 +91,39 @@ export namespace OperatorHost {
     /**
      *   property status: active
      *
-     *   display name: 'LastHealthCheckAt'
+     *   display name: 'LastHealthCheck'
      */
-    readonly lastHealthCheckAt: $PropType['timestamp'] | undefined;
+    readonly lastHealthCheck: $PropType['timestamp'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'NodeVersion'
+     *   display name: 'OntologyVerificationState'
      */
-    readonly nodeVersion: $PropType['string'] | undefined;
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'Region'
+     */
+    readonly region: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'RepositoryAnchorId'
+     */
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
      *   display name: 'UpdatedAt'
      */
     readonly updatedAt: $PropType['timestamp'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'UptimeSeconds'
+     */
+    readonly uptimeSeconds: $PropType['integer'] | undefined;
     /**
      *   property status: active
      *
@@ -130,16 +151,16 @@ export interface OperatorHost extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'OperatorHost';
-  primaryKeyApiName: 'hostId';
+  primaryKeyApiName: 'entityId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: OperatorHost.ObjectSet;
     props: OperatorHost.Props;
     linksType: OperatorHost.Links;
     strictProps: OperatorHost.StrictProps;
-    requiredProps: 'hostId';
+    requiredProps: 'entityId';
     apiName: 'OperatorHost';
-    description: 'A physical or virtual host running a torihiki peer node, tracked for deployment and health.';
+    description: 'A physical or virtual host running a torihiki node instance.';
     displayName: 'Operator Host';
     icon: {
       type: 'blueprint';
@@ -148,19 +169,25 @@ export interface OperatorHost extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      bridgeSigners: $ObjectMetadata.Link<BridgeSigner, true>;
-      validatorSets: $ObjectMetadata.Link<ValidatorSet, true>;
+      bridgeSigners: $ObjectMetadata.Link<BridgeSigner, false>;
+      epochRecords: $ObjectMetadata.Link<EpochRecord, true>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'hostId';
+    primaryKeyApiName: 'entityId';
     primaryKeyType: 'string';
     properties: {
+      /**
+       *   property status: active
+       *
+       *   display name: 'CanonicalTargetId'
+       */
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -170,15 +197,15 @@ export interface OperatorHost extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'DeploymentUnit'
-       */
-      deploymentUnit: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'EgressPermitted'
        */
       egressPermitted: $PropertyDef<'boolean', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'EntityId'
+       */
+      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -194,12 +221,6 @@ export interface OperatorHost extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'HostId'
-       */
-      hostId: $PropertyDef<'string', 'non-nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'Hostname'
        */
       hostname: $PropertyDef<'string', 'nullable', 'single'>;
@@ -212,15 +233,27 @@ export interface OperatorHost extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'LastHealthCheckAt'
+       *   display name: 'LastHealthCheck'
        */
-      lastHealthCheckAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      lastHealthCheck: $PropertyDef<'timestamp', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'NodeVersion'
+       *   display name: 'OntologyVerificationState'
        */
-      nodeVersion: $PropertyDef<'string', 'nullable', 'single'>;
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'Region'
+       */
+      region: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'RepositoryAnchorId'
+       */
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -230,13 +263,19 @@ export interface OperatorHost extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
+       *   display name: 'UptimeSeconds'
+       */
+      uptimeSeconds: $PropertyDef<'integer', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
        *   display name: 'ValidationDigest'
        */
       validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
     };
     rid: 'ri.OperatorHost';
     status: 'ACTIVE';
-    titleProperty: 'hostId';
+    titleProperty: 'entityId';
     type: 'object';
     visibility: undefined;
   };
@@ -246,7 +285,7 @@ export const OperatorHost = {
   type: 'object',
   apiName: 'OperatorHost',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'hostId',
+  primaryKeyApiName: 'entityId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.OperatorHost',

@@ -1,9 +1,12 @@
 import {
+  type InterfaceType,
+  type ObjectType,
+  OntologyEntityTypeEnum,
   defineCreateObjectAction,
-  defineInterface,
   defineLink,
   defineObject,
-  defineSharedPropertyType,
+  importOntologyEntity,
+  importSharedPropertyType,
 } from "@osdk/maker";
 
 const str = () => ({ type: "string" as const });
@@ -31,51 +34,92 @@ const reqChoice = (values: readonly string[]) => ({
   allowedValues: oneOf(values),
 });
 
-export const sptValidationDigest = defineSharedPropertyType({
+// Canonical SharedPropertyTypes imported from com-junkawasaki/west-manifest governance-core (zero local duplication)
+export const sptValidationDigest = importSharedPropertyType({
   apiName: "validationDigest",
-  displayName: "Validation Digest",
-  type: "string",
-  description: "SHA-256 digest binding VALIDATE_ONLY admission to VALIDATE_AND_EXECUTE.",
+  packageName: "gov",
+  typeHint: "string",
 });
-export const sptExecutionMode = defineSharedPropertyType({
+export const sptExecutionMode = importSharedPropertyType({
   apiName: "executionMode",
-  displayName: "Execution Mode",
-  type: "string",
-  description: "Palantir OSDK governed execution mode.",
+  packageName: "gov",
+  typeHint: "string",
 });
-export const sptEgressPermitted = defineSharedPropertyType({
+export const sptEgressPermitted = importSharedPropertyType({
   apiName: "egressPermitted",
-  displayName: "Egress Permitted",
-  type: "boolean",
-  description: "Green-Cross ADR-2608130100 egress posture (false by default).",
+  packageName: "gov",
+  typeHint: "boolean",
 });
-export const sptGovernanceStatus = defineSharedPropertyType({
+export const sptGovernanceStatus = importSharedPropertyType({
   apiName: "governanceStatus",
-  displayName: "Governance Status",
-  type: "string",
-  description: "Fail-closed OSDK governance state.",
+  packageName: "gov",
+  typeHint: "string",
 });
 
-export const domainGovernedArtifact = defineInterface({
-  apiName: "DomainGovernedArtifact",
-  displayName: "DomainGovernedArtifact",
-  description: "Common governed interface for cloud-itonami/app-itonami-torihiki-node under ADR-2608130100 and ADR-0093.",
-  properties: {
-    validationDigest: sptValidationDigest,
-    executionMode: sptExecutionMode,
-    egressPermitted: sptEgressPermitted,
-    governanceStatus: sptGovernanceStatus,
+// Canonical InterfaceType imported from west-manifest.governance-core
+export const extDomainGovernedArtifact = {
+  __type: OntologyEntityTypeEnum.INTERFACE_TYPE,
+  apiName: "gov.DomainGovernedArtifact",
+  displayMetadata: {
+    displayName: "DomainGovernedArtifact",
+    description: "Canonical governed artifact interface imported from west-manifest governance-core.",
   },
-});
+  status: { type: "active" as const },
+  extendsInterfaces: [],
+  links: [],
+  propertiesV2: {
+    "gov.validationDigest": { required: true, sharedPropertyType: sptValidationDigest },
+    "gov.executionMode": { required: true, sharedPropertyType: sptExecutionMode },
+    "gov.egressPermitted": { required: true, sharedPropertyType: sptEgressPermitted },
+    "gov.governanceStatus": { required: true, sharedPropertyType: sptGovernanceStatus },
+  },
+  propertiesV3: {
+    "gov.validationDigest": { required: true, sharedPropertyType: sptValidationDigest },
+    "gov.executionMode": { required: true, sharedPropertyType: sptExecutionMode },
+    "gov.egressPermitted": { required: true, sharedPropertyType: sptEgressPermitted },
+    "gov.governanceStatus": { required: true, sharedPropertyType: sptGovernanceStatus },
+  },
+} as const;
+importOntologyEntity(extDomainGovernedArtifact as unknown as Parameters<typeof importOntologyEntity>[0]);
+
+// Canonical parent ObjectTypes imported for cross-ontology defineLink
+export const extRepositoryAnchor = {
+  __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+  apiName: "gov.RepositoryAnchor",
+  displayName: "Repository Anchor",
+  pluralDisplayName: "Repository Anchors",
+  primaryKeyPropertyApiName: "repoId",
+  titlePropertyApiName: "repoId",
+  properties: [
+    { apiName: "repoId", type: "string", displayName: "Repository ID" },
+    { apiName: "org", type: "string", displayName: "Owned Organization" },
+    { apiName: "verificationState", type: "string", displayName: "Verification State" },
+  ],
+} as const;
+importOntologyEntity(extRepositoryAnchor as unknown as Parameters<typeof importOntologyEntity>[0]);
+
+export const extCanonicalParent = {
+  __type: OntologyEntityTypeEnum.OBJECT_TYPE,
+  apiName: "oac.SekaiShushuDomain",
+  displayName: "Sekai Shushu Domain",
+  pluralDisplayName: "Sekai Shushu Domains",
+  primaryKeyPropertyApiName: "domainId",
+  titlePropertyApiName: "domainId",
+  properties: [
+    { apiName: "domainId", type: "string", displayName: "Canonical Parent ID" },
+    { apiName: "canonicalCode", type: "string", displayName: "Canonical Code" },
+  ],
+} as const;
+importOntologyEntity(extCanonicalParent as unknown as Parameters<typeof importOntologyEntity>[0]);
 
 const interfaceMapping = [
   {
-    implements: domainGovernedArtifact,
+    implements: extDomainGovernedArtifact as unknown as InterfaceType,
     propertyMapping: [
-      { interfaceProperty: "validationDigest", mapsTo: "validationDigest" },
-      { interfaceProperty: "executionMode", mapsTo: "executionMode" },
-      { interfaceProperty: "egressPermitted", mapsTo: "egressPermitted" },
-      { interfaceProperty: "governanceStatus", mapsTo: "governanceStatus" },
+      { interfaceProperty: "gov.validationDigest", mapsTo: "validationDigest" },
+      { interfaceProperty: "gov.executionMode", mapsTo: "executionMode" },
+      { interfaceProperty: "gov.egressPermitted", mapsTo: "egressPermitted" },
+      { interfaceProperty: "gov.governanceStatus", mapsTo: "governanceStatus" },
     ],
   },
 ];
@@ -84,25 +128,24 @@ export const objValidatorSet = defineObject({
   apiName: "ValidatorSet",
   displayName: "Validator Set",
   pluralDisplayName: "Validator Sets",
-  description: "A BFT validator set tracked as chain state, governing which nodes participate in consensus for a given epoch.",
-  primaryKeyPropertyApiName: "validatorSetId",
-  titlePropertyApiName: "validatorSetId",
+  description: "A registered set of validators participating in BFT consensus for the torihiki network.",
+  primaryKeyPropertyApiName: "entityId",
+  titlePropertyApiName: "entityId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    validatorSetId: str(),
-    epochIndex: int(),
+    entityId: str(),
+    setEpoch: int(),
     memberCount: int(),
-    quorumThreshold: int(),
+    quorumThreshold: dbl(),
+    registeredAt: ts(),
     isActive: bool(),
-    activatedAt: ts(),
-    epochId: str(),
-    hostId: str(),
-    upgradeId: str(),
-    evidenceId: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
@@ -112,21 +155,24 @@ export const objEpochRecord = defineObject({
   apiName: "EpochRecord",
   displayName: "Epoch Record",
   pluralDisplayName: "Epoch Records",
-  description: "A record of a consensus epoch including its handoff state, validator transitions, and timing.",
-  primaryKeyPropertyApiName: "epochId",
-  titlePropertyApiName: "epochId",
+  description: "A record of a consensus epoch including its handoff state and validator transitions.",
+  primaryKeyPropertyApiName: "entityId",
+  titlePropertyApiName: "entityId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    epochId: str(),
+    entityId: str(),
     epochNumber: int(),
     startedAt: ts(),
-    endedAt: ts(),
-    handoffCompleted: bool(),
-    blockHeight: int(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    completedAt: ts(),
+    handoffComplete: bool(),
+    validatorCount: int(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
@@ -136,22 +182,24 @@ export const objBridgeSigner = defineObject({
   apiName: "BridgeSigner",
   displayName: "Bridge Signer",
   pluralDisplayName: "Bridge Signers",
-  description: "A bridge watcher/signer instance responsible for cross-chain attestation and relay signing.",
-  primaryKeyPropertyApiName: "bridgeSignerId",
-  titlePropertyApiName: "bridgeSignerId",
+  description: "A bridge watcher/signer entity responsible for cross-chain attestation signing.",
+  primaryKeyPropertyApiName: "entityId",
+  titlePropertyApiName: "entityId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    bridgeSignerId: str(),
-    signingKeyFingerprint: str(),
-    relayEndpoint: str(),
-    lastSignedAt: ts(),
-    isOperational: bool(),
+    entityId: str(),
+    signingKeyId: str(),
+    keyRotatedAt: ts(),
     chainId: str(),
-    hostId: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    watcherActive: bool(),
+    attestationsSigned: int(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
@@ -161,46 +209,24 @@ export const objGovernedUpgrade = defineObject({
   apiName: "GovernedUpgrade",
   displayName: "Governed Upgrade",
   pluralDisplayName: "Governed Upgrades",
-  description: "A proposal or execution of a governed upgrade to the node software, requiring validator set approval.",
-  primaryKeyPropertyApiName: "upgradeId",
-  titlePropertyApiName: "upgradeId",
+  description: "A proposal or record of a governed protocol upgrade requiring quorum approval.",
+  primaryKeyPropertyApiName: "entityId",
+  titlePropertyApiName: "entityId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    upgradeId: str(),
-    targetVersion: str(),
+    entityId: str(),
+    upgradeVersion: str(),
     proposedAt: ts(),
     approvedAt: ts(),
-    executedAt: ts(),
-    approvalVotes: int(),
-    isExecuted: bool(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
-    createdAt: ts(),
-    updatedAt: ts(),
-  },
-});
-
-export const objEquivocationEvidence = defineObject({
-  apiName: "EquivocationEvidence",
-  displayName: "Equivocation Evidence",
-  pluralDisplayName: "Equivocation Evidences",
-  description: "Cryptographic evidence of a validator signing conflicting blocks or messages, used for slashing.",
-  primaryKeyPropertyApiName: "evidenceId",
-  titlePropertyApiName: "evidenceId",
-  implementsInterfaces: interfaceMapping,
-  properties: {
-    evidenceId: str(),
-    offendingValidatorId: str(),
-    blockHeightA: int(),
-    blockHeightB: int(),
-    detectedAt: ts(),
-    isVerified: bool(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    approvalCount: int(),
+    isApproved: bool(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
@@ -210,97 +236,127 @@ export const objOperatorHost = defineObject({
   apiName: "OperatorHost",
   displayName: "Operator Host",
   pluralDisplayName: "Operator Hosts",
-  description: "A physical or virtual host running a torihiki peer node, tracked for deployment and health.",
-  primaryKeyPropertyApiName: "hostId",
-  titlePropertyApiName: "hostId",
+  description: "A physical or virtual host running a torihiki node instance.",
+  primaryKeyPropertyApiName: "entityId",
+  titlePropertyApiName: "entityId",
   implementsInterfaces: interfaceMapping,
   properties: {
-    hostId: str(),
+    entityId: str(),
     hostname: str(),
-    deploymentUnit: str(),
-    lastHealthCheckAt: ts(),
+    region: str(),
+    lastHealthCheck: ts(),
     isHealthy: bool(),
-    nodeVersion: str(),
-    validationDigest: str(),
-    executionMode: str(),
-    egressPermitted: bool(),
-    governanceStatus: str(),
+    uptimeSeconds: int(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
     createdAt: ts(),
     updatedAt: ts(),
   },
 });
 
-export const linkEpochValidatorSet = defineLink({
-  apiName: "epochValidatorSet",
+export const objEquivocationEvidence = defineObject({
+  apiName: "EquivocationEvidence",
+  displayName: "Equivocation Evidence",
+  pluralDisplayName: "Equivocation Evidences",
+  description: "A record of detected validator equivocation used for slashing and governance.",
+  primaryKeyPropertyApiName: "entityId",
+  titlePropertyApiName: "entityId",
+  implementsInterfaces: interfaceMapping,
+  properties: {
+    entityId: str(),
+    offendingValidatorId: str(),
+    evidenceDigest: str(),
+    filedAt: ts(),
+    epochNumber: int(),
+    isConfirmed: bool(),
+    repositoryAnchorId: str(),
+    canonicalTargetId: str(),
+    ontologyVerificationState: str(),
+    validationDigest: { type: "string" as const, sharedPropertyType: sptValidationDigest },
+    executionMode: { type: "string" as const, sharedPropertyType: sptExecutionMode },
+    egressPermitted: { type: "boolean" as const, sharedPropertyType: sptEgressPermitted },
+    governanceStatus: { type: "string" as const, sharedPropertyType: sptGovernanceStatus },
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+export const linkValidatorSetEpoch = defineLink({
+  apiName: "validatorSetEpoch",
   one: {
+    object: objValidatorSet,
+    metadata: {
+      apiName: "epochRecords",
+      displayName: "epochRecords",
+      pluralDisplayName: "epochRecords",
+      visibility: "NORMAL",
+    },
+  },
+  toMany: {
     object: objEpochRecord,
     metadata: {
-      apiName: "validatorSets",
-      displayName: "validatorSets",
-      pluralDisplayName: "validatorSets",
+      apiName: "validatorSet",
+      displayName: "validatorSet",
+      pluralDisplayName: "validatorSet",
+      visibility: "NORMAL",
+    },
+  },
+  manyForeignKeyProperty: "entityId",
+});
+
+export const linkBridgeSignerHost = defineLink({
+  apiName: "bridgeSignerHost",
+  one: {
+    object: objBridgeSigner,
+    metadata: {
+      apiName: "operatorHosts",
+      displayName: "operatorHosts",
+      pluralDisplayName: "operatorHosts",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objValidatorSet,
-    metadata: {
-      apiName: "epochRecord",
-      displayName: "epochRecord",
-      pluralDisplayName: "epochRecord",
-      visibility: "NORMAL",
-    },
-  },
-  manyForeignKeyProperty: "epochId",
-});
-
-export const linkHostValidatorSet = defineLink({
-  apiName: "hostValidatorSet",
-  one: {
     object: objOperatorHost,
     metadata: {
-      apiName: "validatorSets",
-      displayName: "validatorSets",
-      pluralDisplayName: "validatorSets",
+      apiName: "bridgeSigners",
+      displayName: "bridgeSigners",
+      pluralDisplayName: "bridgeSigners",
       visibility: "NORMAL",
     },
   },
-  toMany: {
-    object: objValidatorSet,
-    metadata: {
-      apiName: "operatorHost",
-      displayName: "operatorHost",
-      pluralDisplayName: "operatorHost",
-      visibility: "NORMAL",
-    },
-  },
-  manyForeignKeyProperty: "hostId",
+  manyForeignKeyProperty: "entityId",
 });
 
-export const linkUpgradeValidatorSet = defineLink({
-  apiName: "upgradeValidatorSet",
+export const linkGovernedUpgradeApprover = defineLink({
+  apiName: "governedUpgradeApprover",
   one: {
     object: objGovernedUpgrade,
     metadata: {
-      apiName: "validatorSets",
-      displayName: "validatorSets",
-      pluralDisplayName: "validatorSets",
+      apiName: "approvingValidatorSets",
+      displayName: "approvingValidatorSets",
+      pluralDisplayName: "approvingValidatorSets",
       visibility: "NORMAL",
     },
   },
   toMany: {
     object: objValidatorSet,
     metadata: {
-      apiName: "governedUpgrade",
-      displayName: "governedUpgrade",
-      pluralDisplayName: "governedUpgrade",
+      apiName: "governedUpgrades",
+      displayName: "governedUpgrades",
+      pluralDisplayName: "governedUpgrades",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "upgradeId",
+  manyForeignKeyProperty: "entityId",
 });
 
-export const linkEvidenceValidator = defineLink({
-  apiName: "evidenceValidator",
+export const linkEquivocationValidatorSet = defineLink({
+  apiName: "equivocationValidatorSet",
   one: {
     object: objEquivocationEvidence,
     metadata: {
@@ -313,49 +369,95 @@ export const linkEvidenceValidator = defineLink({
   toMany: {
     object: objValidatorSet,
     metadata: {
-      apiName: "equivocationEvidence",
-      displayName: "equivocationEvidence",
-      pluralDisplayName: "equivocationEvidence",
+      apiName: "equivocationEvidences",
+      displayName: "equivocationEvidences",
+      pluralDisplayName: "equivocationEvidences",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "evidenceId",
+  manyForeignKeyProperty: "entityId",
 });
 
-export const linkHostBridgeSigner = defineLink({
-  apiName: "hostBridgeSigner",
+export const linkOperatorHostEpoch = defineLink({
+  apiName: "operatorHostEpoch",
   one: {
     object: objOperatorHost,
     metadata: {
-      apiName: "bridgeSigners",
-      displayName: "bridgeSigners",
-      pluralDisplayName: "bridgeSigners",
+      apiName: "epochRecords",
+      displayName: "epochRecords",
+      pluralDisplayName: "epochRecords",
       visibility: "NORMAL",
     },
   },
   toMany: {
-    object: objBridgeSigner,
+    object: objEpochRecord,
     metadata: {
-      apiName: "operatorHost",
-      displayName: "operatorHost",
-      pluralDisplayName: "operatorHost",
+      apiName: "operatorHosts",
+      displayName: "operatorHosts",
+      pluralDisplayName: "operatorHosts",
       visibility: "NORMAL",
     },
   },
-  manyForeignKeyProperty: "hostId",
+  manyForeignKeyProperty: "entityId",
+});
+
+export const linkToRepositoryAnchor = defineLink({
+  apiName: "torihikiNodeOntologyToRepositoryAnchor",
+  one: {
+    object: extRepositoryAnchor as unknown as ObjectType,
+    metadata: {
+      apiName: "torihikiNodeOntologyGovernedRecords",
+      displayName: "torihikiNodeOntologyGovernedRecords",
+      pluralDisplayName: "torihikiNodeOntologyGovernedRecords",
+      visibility: "NORMAL",
+    },
+  },
+  toMany: {
+    object: objValidatorSet,
+    metadata: {
+      apiName: "repositoryAnchor",
+      displayName: "repositoryAnchor",
+      pluralDisplayName: "repositoryAnchor",
+      visibility: "NORMAL",
+    },
+  },
+  manyForeignKeyProperty: "repositoryAnchorId",
+});
+
+export const linkToCanonicalParent = defineLink({
+  apiName: "torihikiNodeOntologyToCanonicalParent",
+  one: {
+    object: extCanonicalParent as unknown as ObjectType,
+    metadata: {
+      apiName: "torihikiNodeOntologyDomainItems",
+      displayName: "torihikiNodeOntologyDomainItems",
+      pluralDisplayName: "torihikiNodeOntologyDomainItems",
+      visibility: "NORMAL",
+    },
+  },
+  toMany: {
+    object: objValidatorSet,
+    metadata: {
+      apiName: "canonicalDomain",
+      displayName: "canonicalDomain",
+      pluralDisplayName: "canonicalDomain",
+      visibility: "NORMAL",
+    },
+  },
+  manyForeignKeyProperty: "canonicalTargetId",
 });
 
 export const actionRegisterValidatorSet = defineCreateObjectAction({
   objectType: objValidatorSet,
   apiName: "register-validator-set",
   displayName: "Register Validator Set",
-  description: "Register a new validator set for an epoch, recording member count and quorum threshold.",
+  description: "Registers a new validator set for a given epoch with quorum parameters.",
   status: "active",
   parameterConfiguration: {
-    validatorSetId: reqStr(),
-    epochIndex: reqInt(),
+    entityId: reqStr(),
+    setEpoch: reqInt(),
     memberCount: reqInt(),
-    quorumThreshold: reqInt(),
+    quorumThreshold: reqDbl(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -368,32 +470,13 @@ export const actionCompleteEpochHandoff = defineCreateObjectAction({
   objectType: objEpochRecord,
   apiName: "complete-epoch-handoff",
   displayName: "Complete Epoch Handoff",
-  description: "Mark an epoch as having completed its validator set handoff to the next epoch.",
+  description: "Marks an epoch record as having completed its validator handoff.",
   status: "active",
   parameterConfiguration: {
-    epochId: reqStr(),
+    entityId: reqStr(),
     epochNumber: reqInt(),
     startedAt: reqTs(),
-    endedAt: reqTs(),
-    egressPermitted: reqBool(),
-    executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
-    validationDigest: reqStr(),
-    governanceStatus: reqChoice(["admitted", "passed", "recorded", "blocked"]),
-    createdAt: reqTs(),
-  },
-});
-
-export const actionApproveGovernedUpgrade = defineCreateObjectAction({
-  objectType: objGovernedUpgrade,
-  apiName: "approve-governed-upgrade",
-  displayName: "Approve Governed Upgrade",
-  description: "Record a validator approval vote against a proposed governed upgrade.",
-  status: "active",
-  parameterConfiguration: {
-    upgradeId: reqStr(),
-    targetVersion: reqStr(),
-    proposedAt: reqTs(),
-    approvedAt: reqTs(),
+    completedAt: reqTs(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -406,13 +489,13 @@ export const actionFileEquivocationEvidence = defineCreateObjectAction({
   objectType: objEquivocationEvidence,
   apiName: "file-equivocation-evidence",
   displayName: "File Equivocation Evidence",
-  description: "Submit cryptographic evidence of a validator signing conflicting messages.",
+  description: "Files cryptographic proof of validator equivocation for governance review.",
   status: "active",
   parameterConfiguration: {
-    evidenceId: reqStr(),
+    entityId: reqStr(),
     offendingValidatorId: reqStr(),
-    blockHeightA: reqInt(),
-    blockHeightB: reqInt(),
+    evidenceDigest: reqStr(),
+    filedAt: reqTs(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -425,13 +508,13 @@ export const actionProbeOperatorHostHealth = defineCreateObjectAction({
   objectType: objOperatorHost,
   apiName: "probe-operator-host-health",
   displayName: "Probe Operator Host Health",
-  description: "Run a health check against an operator host and update its health status.",
+  description: "Executes a health probe against an operator host and updates its status.",
   status: "active",
   parameterConfiguration: {
-    hostId: reqStr(),
+    entityId: reqStr(),
     hostname: reqStr(),
-    deploymentUnit: reqStr(),
-    lastHealthCheckAt: reqTs(),
+    region: reqStr(),
+    lastHealthCheck: reqTs(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),
@@ -444,13 +527,32 @@ export const actionRotateBridgeSigningKey = defineCreateObjectAction({
   objectType: objBridgeSigner,
   apiName: "rotate-bridge-signing-key",
   displayName: "Rotate Bridge Signing Key",
-  description: "Rotate the signing key fingerprint for a bridge signer instance.",
+  description: "Initiates a key rotation for the bridge signer's attestation key.",
   status: "active",
   parameterConfiguration: {
-    bridgeSignerId: reqStr(),
-    signingKeyFingerprint: reqStr(),
-    relayEndpoint: reqStr(),
-    lastSignedAt: reqTs(),
+    entityId: reqStr(),
+    signingKeyId: reqStr(),
+    keyRotatedAt: reqTs(),
+    chainId: reqStr(),
+    egressPermitted: reqBool(),
+    executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
+    validationDigest: reqStr(),
+    governanceStatus: reqChoice(["admitted", "passed", "recorded", "blocked"]),
+    createdAt: reqTs(),
+  },
+});
+
+export const actionApproveGovernedUpgrade = defineCreateObjectAction({
+  objectType: objGovernedUpgrade,
+  apiName: "approve-governed-upgrade",
+  displayName: "Approve Governed Upgrade",
+  description: "Records a validator approval toward a governed protocol upgrade.",
+  status: "active",
+  parameterConfiguration: {
+    entityId: reqStr(),
+    upgradeVersion: reqStr(),
+    proposedAt: reqTs(),
+    approvedAt: reqTs(),
     egressPermitted: reqBool(),
     executionMode: reqChoice(["VALIDATE_ONLY", "VALIDATE_AND_EXECUTE"]),
     validationDigest: reqStr(),

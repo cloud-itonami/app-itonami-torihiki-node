@@ -2,9 +2,10 @@ import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
 import type { EpochRecord } from './EpochRecord.js';
-import type { OperatorHost } from './OperatorHost.js';
 import type { GovernedUpgrade } from './GovernedUpgrade.js';
 import type { EquivocationEvidence } from './EquivocationEvidence.js';
+import type { RepositoryAnchor } from './RepositoryAnchor.js';
+import type { SekaiShushuDomain } from './SekaiShushuDomain.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -20,37 +21,37 @@ import type {
 
 export namespace ValidatorSet {
   export type PropertyKeys =
-    | 'activatedAt'
+    | 'canonicalTargetId'
     | 'createdAt'
     | 'egressPermitted'
-    | 'epochId'
-    | 'epochIndex'
-    | 'evidenceId'
+    | 'entityId'
     | 'executionMode'
     | 'governanceStatus'
-    | 'hostId'
     | 'isActive'
     | 'memberCount'
+    | 'ontologyVerificationState'
     | 'quorumThreshold'
+    | 'registeredAt'
+    | 'repositoryAnchorId'
+    | 'setEpoch'
     | 'updatedAt'
-    | 'upgradeId'
-    | 'validationDigest'
-    | 'validatorSetId';
+    | 'validationDigest';
 
   export interface Links {
-    readonly epochRecord: $SingleLinkAccessor<EpochRecord>;
-    readonly equivocationEvidence: $SingleLinkAccessor<EquivocationEvidence>;
-    readonly governedUpgrade: $SingleLinkAccessor<GovernedUpgrade>;
-    readonly operatorHost: $SingleLinkAccessor<OperatorHost>;
+    readonly canonicalDomain: $SingleLinkAccessor<SekaiShushuDomain>;
+    readonly epochRecords: EpochRecord.ObjectSet;
+    readonly equivocationEvidences: $SingleLinkAccessor<EquivocationEvidence>;
+    readonly governedUpgrades: $SingleLinkAccessor<GovernedUpgrade>;
+    readonly repositoryAnchor: $SingleLinkAccessor<RepositoryAnchor>;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'ActivatedAt'
+     *   display name: 'CanonicalTargetId'
      */
-    readonly activatedAt: $PropType['timestamp'] | undefined;
+    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -66,21 +67,9 @@ export namespace ValidatorSet {
     /**
      *   property status: active
      *
-     *   display name: 'EpochId'
+     *   display name: 'EntityId'
      */
-    readonly epochId: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'EpochIndex'
-     */
-    readonly epochIndex: $PropType['integer'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'EvidenceId'
-     */
-    readonly evidenceId: $PropType['string'] | undefined;
+    readonly entityId: $PropType['string'];
     /**
      *   property status: active
      *
@@ -96,12 +85,6 @@ export namespace ValidatorSet {
     /**
      *   property status: active
      *
-     *   display name: 'HostId'
-     */
-    readonly hostId: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
      *   display name: 'IsActive'
      */
     readonly isActive: $PropType['boolean'] | undefined;
@@ -114,9 +97,33 @@ export namespace ValidatorSet {
     /**
      *   property status: active
      *
+     *   display name: 'OntologyVerificationState'
+     */
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
      *   display name: 'QuorumThreshold'
      */
-    readonly quorumThreshold: $PropType['integer'] | undefined;
+    readonly quorumThreshold: $PropType['double'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'RegisteredAt'
+     */
+    readonly registeredAt: $PropType['timestamp'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'RepositoryAnchorId'
+     */
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'SetEpoch'
+     */
+    readonly setEpoch: $PropType['integer'] | undefined;
     /**
      *   property status: active
      *
@@ -126,21 +133,9 @@ export namespace ValidatorSet {
     /**
      *   property status: active
      *
-     *   display name: 'UpgradeId'
-     */
-    readonly upgradeId: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
      *   display name: 'ValidationDigest'
      */
     readonly validationDigest: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'ValidatorSetId'
-     */
-    readonly validatorSetId: $PropType['string'];
   }
   export type StrictProps = Props;
 
@@ -162,16 +157,16 @@ export interface ValidatorSet extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'ValidatorSet';
-  primaryKeyApiName: 'validatorSetId';
+  primaryKeyApiName: 'entityId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: ValidatorSet.ObjectSet;
     props: ValidatorSet.Props;
     linksType: ValidatorSet.Links;
     strictProps: ValidatorSet.StrictProps;
-    requiredProps: 'validatorSetId';
+    requiredProps: 'entityId';
     apiName: 'ValidatorSet';
-    description: 'A BFT validator set tracked as chain state, governing which nodes participate in consensus for a given epoch.';
+    description: 'A registered set of validators participating in BFT consensus for the torihiki network.';
     displayName: 'Validator Set';
     icon: {
       type: 'blueprint';
@@ -180,27 +175,28 @@ export interface ValidatorSet extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      epochRecord: $ObjectMetadata.Link<EpochRecord, false>;
-      equivocationEvidence: $ObjectMetadata.Link<EquivocationEvidence, false>;
-      governedUpgrade: $ObjectMetadata.Link<GovernedUpgrade, false>;
-      operatorHost: $ObjectMetadata.Link<OperatorHost, false>;
+      canonicalDomain: $ObjectMetadata.Link<SekaiShushuDomain, false>;
+      epochRecords: $ObjectMetadata.Link<EpochRecord, true>;
+      equivocationEvidences: $ObjectMetadata.Link<EquivocationEvidence, false>;
+      governedUpgrades: $ObjectMetadata.Link<GovernedUpgrade, false>;
+      repositoryAnchor: $ObjectMetadata.Link<RepositoryAnchor, false>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'validatorSetId';
+    primaryKeyApiName: 'entityId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'ActivatedAt'
+       *   display name: 'CanonicalTargetId'
        */
-      activatedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -216,21 +212,9 @@ export interface ValidatorSet extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'EpochId'
+       *   display name: 'EntityId'
        */
-      epochId: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'EpochIndex'
-       */
-      epochIndex: $PropertyDef<'integer', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'EvidenceId'
-       */
-      evidenceId: $PropertyDef<'string', 'nullable', 'single'>;
+      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -246,12 +230,6 @@ export interface ValidatorSet extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'HostId'
-       */
-      hostId: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'IsActive'
        */
       isActive: $PropertyDef<'boolean', 'nullable', 'single'>;
@@ -264,9 +242,33 @@ export interface ValidatorSet extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
+       *   display name: 'OntologyVerificationState'
+       */
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
        *   display name: 'QuorumThreshold'
        */
-      quorumThreshold: $PropertyDef<'integer', 'nullable', 'single'>;
+      quorumThreshold: $PropertyDef<'double', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'RegisteredAt'
+       */
+      registeredAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'RepositoryAnchorId'
+       */
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'SetEpoch'
+       */
+      setEpoch: $PropertyDef<'integer', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -276,25 +278,13 @@ export interface ValidatorSet extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'UpgradeId'
-       */
-      upgradeId: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'ValidationDigest'
        */
       validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'ValidatorSetId'
-       */
-      validatorSetId: $PropertyDef<'string', 'non-nullable', 'single'>;
     };
     rid: 'ri.ValidatorSet';
     status: 'ACTIVE';
-    titleProperty: 'validatorSetId';
+    titleProperty: 'entityId';
     type: 'object';
     visibility: undefined;
   };
@@ -304,7 +294,7 @@ export const ValidatorSet = {
   type: 'object',
   apiName: 'ValidatorSet',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'validatorSetId',
+  primaryKeyApiName: 'entityId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.ValidatorSet',
