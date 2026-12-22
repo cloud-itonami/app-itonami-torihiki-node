@@ -1,0 +1,53 @@
+(ns torihiki-node.seed-guard-test
+  "One validator process, one consensus seed, from SEED_PATH (design
+  section 4 step 1). Every seed here is a generated throwaway value;
+  the temporary file a test creates is removed inside the test."
+  (:require [cljs.test :refer [deftest is testing]]
+            [kotoba.lang.text :as str]
+            [torihiki-node.standalone :as sa]
+            [torihiki-node.claims :as claims]))
+
+(def ^:private good-seed (apply str (repeat 64 "a")))
+
+(deftest legacy-worker-secrets-are-refused
+  (is (seq (sa/seed-guard-errors {"W1_KEY" "x" "SEED_PATH" "/tmp/k"}
+                                 {:exists? true :mode 384}))))
+  (testing "the refusal names the secret kind, never its value"
+    (let [errs (sa/seed-guard-errors {"W2_KEY" "supersecretvalue"} {:exists? false :mode nil})]
+      (is (seq errs))
+      (is (not (some #(str/includes? % "supersecretvalue") errs))))))
+
+(deftest a-second-seed-source-is-refused
+  (testing "SEED_witness alongside SEED_PATH"
+    (is (seq (sa/seed-guard-errors {"SEED_PATH" "/tmp/k" "SEED_W1" "x"}
+                                   {:exists? true :mode 384}))))
+  (testing "SEED_witness without SEED_PATH"
+    (is (seq (sa/seed-guard-errors {"SEED_W1" "x"} {:exists? false :mode nil}))))) 
+
+(deftest a-clean-single-seed-configuration-passes
+  (is (empty? (sa/seed-guard-errors {"SEED_PATH" "/tmp/k"} {:exists? true :mode 384}))))
+
+(deftest seed-path-file-facts-are-judged
+  (testing "group/world-accessible mode is refused"
+    (is (seq (sa/seed-guard-errors {"SEED_PATH" "/tmp/k"} {:exists? true :mode 420}))))
+  (testing "a missing file is refused"
+    (is (seq (sa/seed-guard-errors {"SEED_PATH" "/tmp/k"} {:exists? false :mode nil}))))) 
+
+(deftest seed-path-round-trip-with-a-generated-test-seed
+  (let [fs (js/require "node:fs")
+        os (js/require "node:os")
+        path (str (.-tmpdir os) "/torihiki-seed-guard-test-" (js/Date.now) "-key")]
+    (try
+      (.writeFileSync fs path good-seed #js {:mode 384})
+      (set! (aget js/process.env "SEED_PATH") path)
+      (let [[errs seed] (sa/seed-path-errors)]
+        (is (empty? errs))
+        (is (= good-seed seed)))
+      (finally
+        (.unlinkSync fs path)
+        (js-delete js/process.env "SEED_PATH")))))
+
+(deftest operators-independent-stays-false
+  (let [flags (:flags (claims/status :validator))]
+    (is (false? (:operators-independent flags))
+        "no external operators exist yet; the flag stays honest")))

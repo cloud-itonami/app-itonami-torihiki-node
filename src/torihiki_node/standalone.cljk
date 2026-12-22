@@ -167,13 +167,88 @@
 (defn- configured-seed [w] (env (str "SEED_" (str/upper w)) nil))
 (defn- configured-pub [w] (env (str "PUB_" (str/upper w)) nil))
 
+(defn seed-env-keys
+  "Every process-environment key that carries a consensus seed or a legacy
+  multi-validator secret, sorted. W1_KEY through W4_KEY are the Cloudflare
+  Worker secrets of the single-operator deployment; SEED_witness keys are
+  the per-host standalone secrets. A validator process may hold at most
+  the one seed named by SEED_PATH, so any other key here is a refusal."
+  [environ]
+  (sort (filter #(or (re-matches #"W[0-9]+_KEY" %)
+                     (re-matches #"SEED_[A-Za-z0-9_-]+" %))
+                (keys environ))))
+
+(defn seed-guard-errors
+  "Why this validator process must refuse to start, given its environment
+  and the SEED_PATH file facts. Pure: the filesystem read stays in
+  seed-path-errors, so every rule here is testable without a file.
+
+  Rules (design section 4 step 1): SEED_PATH set with a present 0600 file
+  is the single admissible configuration; any W*_KEY is refused; any
+  SEED_witness alongside or instead of SEED_PATH is refused; SEED_PATH
+  unset keeps the derived devnet key, reported as derived."
+  [environ {:keys [exists? mode]}]
+  (let [env-keys (seed-env-keys environ)
+        seed-path (get environ "SEED_PATH")
+        legacy (filter #(re-matches #"W[0-9]+_KEY" %) env-keys)
+        per-host (filter #(re-matches #"SEED_[A-Za-z0-9_-]+" %) env-keys)]
+    (cond-> []
+      (seq legacy)
+      (conj (str "refusing to start: legacy multi-validator secret(s) present ("
+                 (str/join "," legacy)
+                 "); a validator loads exactly one consensus seed from SEED_PATH"))
+      (and seed-path (seq per-host))
+      (conj (str "refusing to start: per-host seed(s) present alongside SEED_PATH ("
+                 (str/join "," per-host)
+                 "); exactly one seed source is allowed"))
+      (and (not seed-path) (seq per-host))
+      (conj (str "refusing to start: SEED_witness present without SEED_PATH ("
+                 (str/join "," per-host)
+                 "); load the single seed from SEED_PATH (mode 0600) instead"))
+      (and seed-path (not exists?))
+      (conj (str "refusing to start: SEED_PATH " seed-path " does not exist or is not readable"))
+      (and seed-path exists? (some? mode) (not= 0 (bit-and mode 63)))
+      (conj (str "refusing to start: SEED_PATH " seed-path
+                 " is group/world-accessible; chmod 0600 is required")))))
+
+(defn seed-path-errors
+  "Read SEED_PATH (when set) and judge it: the file must hold exactly one
+  64-hex Ed25519 seed (whitespace trimmed), mode 0600 checked where the
+  filesystem reports a mode. Returns [errors seed-hex-or-nil]. The seed
+  bytes themselves are never logged."
+  []
+  (let [path (env "SEED_PATH" nil)]
+    (if-not path
+      [[] nil]
+      (try
+        (let [st (fs/statSync path)
+              mode (bit-and (.-mode st) 511)
+              content (str/trim (fs/readFileSync path "utf8"))]
+          (if (re-matches #"[0-9a-fA-F]{64}" content)
+            [(seed-guard-errors js/process.env {:exists? true :mode mode}) (str/lower content)]
+            [(conj (seed-guard-errors js/process.env {:exists? true :mode mode})
+                   (str "refusing to start: SEED_PATH " path
+                        " must hold exactly one 64-hex Ed25519 seed")) nil]))
+        (catch :default _
+          [(seed-guard-errors js/process.env {:exists? false :mode nil}) nil])))))
+
+
+(defonce seed-path-seed
+  "The single SEED_PATH seed, read once at load. Nil when SEED_PATH is
+  unset (the derived devnet path) or refused (see seed-path-errors; -main
+  exits before serving in that case)."
+  (second (seed-path-errors)))
+
 (defn- seed-for
-  "A witness's seed. From `SEED_<w>` when it is set — that is how a real set is
-  configured, one secret per host — and otherwise derived from the chain id
-  and the name, which makes a local run reproducible without secrets lying
-  around. A chain whose keys are derivable is a devnet and says so."
+  "A witness's seed. When SEED_PATH named the file this process loaded,
+  a witness that is this process itself uses that one seed; every other
+  witness uses its public key (configured-pub / genesis), never a seed
+  this process holds. Without SEED_PATH, keys derive from the chain id
+  and name for a reproducible local devnet, and key-provenance says so."
   [w]
-  (or (configured-seed w) (sha/sha256-hex (str chain-id "/" w))))
+  (or (when (and seed-path-seed (= w me)) seed-path-seed)
+      (configured-seed w)
+      (sha/sha256-hex (str chain-id "/" w))))
 
 (def keys-of (into {} (for [w witnesses] [w (key-from-seed (seed-for w))])))
 
@@ -216,7 +291,7 @@
   point rather than pedantry: one derived peer key is a peer anybody can
   impersonate, and a quorum that includes an impersonated witness is not a
   quorum. A set that is three-quarters real is not three-quarters safe."
-  (let [mine (if (configured-seed me) :configured :derived)
+  (let [mine (if (or seed-path-seed (configured-seed me)) :configured :derived)
         peers (into {} (for [w witnesses]
                          [w (if (configured-pub w) :configured :derived)]))
         all? (and (= :configured mine) (every? #(= :configured %) (vals peers)))]
@@ -1878,7 +1953,7 @@
   die later as `Maximum call stack size exceeded`, which reads as a bug in the
   node rather than a line missing from `common.env`."
   []
-  (cond-> []
+  (cond-> (vec (first (seed-path-errors)))
     ;; A node outside the genesis set may run as an observer, and join the set
     ;; later by registering; it still needs an address.
     (not (or observer? (some #{me} witnesses) (contains? peer-url me)))
