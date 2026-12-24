@@ -33,7 +33,7 @@
         ;; root ADR-2800004800 §1d measured on THIS deployment at 1030/1031.
         io.github.kotoba-lang/inga
         {:git/url "https://github.com/kotoba-lang/kotoba.git"
-         :git/sha "cd2858265df85b2b40fcb4de476aa0c93a5b41fe"
+         :git/sha "5e275a7423a1e943bd23d03652b92d9b4e4ce656"
          :deps/root "lib/kotoba.ingaCore"}
         ;; d8e5952 (2026-09-10 main) brings d128b50, which is the reason this
         ;; deployment stopped. Measured 2026-09-10, twenty-six days in: all four
