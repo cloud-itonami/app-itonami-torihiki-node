@@ -45,12 +45,13 @@ apt install nodejs npm
 npm i -g nbb
 useradd -r -s /usr/sbin/nologin torihiki
 git clone https://github.com/kotoba-lang/torihiki-node /opt/torihiki
-cd /opt/torihiki && npm ci && kbb -Spath > ~torihiki/.torihiki/cp
+cd /opt/torihiki && npm ci && kbb --backend sci script/nbb-classpath.cljk > ~torihiki/.torihiki/cp
 
 install -d -m 0750 -o torihiki /etc/torihiki
 install -m 0640 -o torihiki deploy/common.env.example /etc/torihiki/common.env
 install -m 0600 -o torihiki deploy/w1.env.example     /etc/torihiki/w1.env
-# edit both; SEED_W1 is 32 bytes of hex and belongs to this host alone
+( umask 077; openssl rand -hex 32 > /etc/torihiki/w1.seed ); chown torihiki /etc/torihiki/w1.seed
+# edit both env files; the seed belongs to this host alone and never leaves it
 
 install -m 0644 deploy/torihiki@.service /etc/systemd/system/
 systemctl enable --now torihiki@w1
@@ -58,16 +59,13 @@ systemctl enable --now torihiki@w1
 
 ## The seeds
 
-`SEED_<W>` is a validator's signing key. **Set it.** Without one the node
+`SEED_PATH` names the 0600 file with a validator's signing key. **Set it.** The
+node refuses to start with a key in its environment. Without a seed the node
 derives a key from the chain id and the name, which is reproducible — which is
 exactly why it is a devnet key. A chain whose keys can be derived by anyone who
 knows its name has no validators, only names.
 
-Generate one per host, on that host:
-
-```
-head -c 32 /dev/urandom | xxd -p -c 32
-```
+Generate one per host, on that host, into that file (above).
 
 The public halves have to be agreed before the chain starts: leadership and
 every certificate are checked against the set, so a key introduced later is a

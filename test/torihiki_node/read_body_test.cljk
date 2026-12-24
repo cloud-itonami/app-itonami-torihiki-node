@@ -1,0 +1,100 @@
+(ns torihiki-node.read-body-test
+  "`/tx` and `/rpc` stop reading at a bound and answer 413, over a real socket."
+  (:require ["node:http" :as http]
+            ["node:net" :as net]
+            [cljs.test :refer [deftest is testing async]]
+            [kotoba.lang.text :as str]
+            [torihiki-node.standalone :as sa]))
+
+(defn- with-server
+  "Serve `sa/handle-http` on a free loopback port, run `(f port)`, close."
+  [f done]
+  (let [srv (http/createServer sa/handle-http)]
+    (.listen srv 0 "127.0.0.1"
+             (fn []
+               (-> (f (.-port (.address srv)))
+                   (.catch (fn [e] (is (nil? e) (str e))))
+                   (.finally (fn []
+                               (.closeAllConnections srv)
+                               (.close srv (fn [] (done))))))))))
+
+(defn- post [port path body]
+  (-> (js/fetch (str "http://127.0.0.1:" port path) #js {:method "POST" :body body})
+      (.then (fn [r] (-> (.text r) (.then (fn [t] [(.-status r) t])))))))
+
+(defn- drip
+  "Send a chunked body with no Content-Length, `total` bytes of it, and stop
+  writing when the peer answers. Resolves to [status bytes-written]."
+  [port path total]
+  (js/Promise.
+   (fn [resolve _]
+     (let [chunk (apply str (repeat 16384 "x"))
+           sent (atom 0)
+           answer (atom nil)
+           sock (net/connect port "127.0.0.1")
+           finish! (fn []
+                     (when-not @answer (reset! answer ""))
+                     (.destroy sock)
+                     (resolve [(second (str/split @answer #" ")) @sent]))]
+       (.on sock "error" (fn [_] nil))
+       (.on sock "data" (fn [d] (reset! answer (.toString d)) (finish!)))
+       (.on sock "connect"
+            (fn []
+              (.write sock (str "POST " path " HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n"))
+              ((fn step []
+                 (when (and (nil? @answer) (< @sent total))
+                   (swap! sent + 16384)
+                   (.write sock (str "4000\r\n" chunk "\r\n"))
+                   (js/setImmediate step))))))))))
+
+(deftest an-oversized-body-is-refused
+  (async done
+    (with-server
+      (fn [port]
+        (-> (js/Promise.all
+             #js [(post port "/tx" (apply str (repeat 1000000 "x")))
+                  (post port "/tx" (apply str (repeat 513 "x")))
+                  (post port "/rpc" (apply str (repeat 1000000 "x")))
+                  (post port "/rpc" "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_chainId\"}")])
+            (.then (fn [rs]
+                     (let [[tx tx-513 rpc ok] (vec rs)]
+                       (is (= 413 (first tx)))
+                       (is (= 413 (first tx-513)) "the mempool's own cap still holds")
+                       (is (= 413 (first rpc)))
+                       (is (= 200 (first ok)))
+                       (is (str/includes? (second ok) "0x539")))))))
+      done)))
+
+(deftest a-body-without-a-length-is-cut-off-at-the-bound
+  (async done
+    (with-server
+      (fn [port]
+        (-> (drip port "/rpc" (* 64 1024 1024))
+            (.then (fn [[status sent]]
+                     (is (= "413" status))
+                     (is (< sent (* 64 1024 1024)) "answered before the body ended")))))
+      done)))
+
+(deftest a-character-split-across-chunks-survives
+  (async done
+    (let [bytes (js/Buffer.from "取引" "utf8")
+          handlers (atom {})
+          req #js {:headers #js {} :pause (fn [])
+                   :on (fn [ev f] (swap! handlers assoc ev f))}
+          p (sa/read-body req 100)]
+      ((get @handlers "data") (.subarray bytes 0 2))
+      ((get @handlers "data") (.subarray bytes 2))
+      ((get @handlers "end"))
+      (.then p (fn [s] (is (= "取引" s)) (done))))))
+
+(deftest a-body-that-is-not-json-does-not-stop-the-node
+  (testing "the route is async, so the try around it never saw this: the
+  rejection was unhandled, and node exits on those"
+    (async done
+      (with-server
+        (fn [port]
+          (-> (js/Promise.all #js [(post port "/rpc" "not json") (post port "/rpc" "null")])
+              (.then (fn [rs]
+                       (is (= 400 (first (first (vec rs)))))
+                       (is (str/includes? (second (first (vec rs))) "-32700"))))))
+        done))))

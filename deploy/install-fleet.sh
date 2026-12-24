@@ -10,7 +10,7 @@
 #
 # ## The seed is generated ON the host and never leaves it
 #
-# `SEED_<w>` is this validator's identity. Generating it here and copying it
+# The seed is this validator's identity. Generating it here and copying it
 # out would put every validator's secret on one laptop, which makes a
 # four-replica set worth exactly one compromise. `openssl rand` runs over ssh,
 # the private half lands in a 0600 file the launchd job reads, and it is never
@@ -67,7 +67,7 @@ set -eu
 cd "\$HOME/.torihiki"
 CP="src"
 for d in .nbb-deps/*/src; do CP="\$CP:\$d"; done
-export SEED_$UW="\$(cat "\$HOME/.torihiki/seed")"
+export SEED_PATH="\$HOME/.torihiki/seed"
 exec npx --yes kbb --backend sci --classpath "\$CP" -m torihiki-node.standalone
 RUN
 ssh "$HOST" 'chmod +x ~/.torihiki/run.sh'

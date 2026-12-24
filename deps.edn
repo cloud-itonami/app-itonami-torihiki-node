@@ -9,7 +9,6 @@
          :deps/root "lib/kotoba.text"}
        org.clojure/clojure {:mvn/version "1.12.0"}
         org.clojure/clojurescript {:mvn/version "1.11.132"}
-        thheller/shadow-cljs {:mvn/version "2.28.20"}
         ;; The consensus layer, which is **inga**, not engi.
         ;;
         ;; It moved on 2026-08-03 (engi 1f83b16 / ADR-2608038000 D1) and this
@@ -34,7 +33,7 @@
         ;; root ADR-2800004800 §1d measured on THIS deployment at 1030/1031.
         io.github.kotoba-lang/inga
         {:git/url "https://github.com/kotoba-lang/inga.git"
-         :git/sha "cd961d7fe2b260096f00e571f2915204bddca673"}
+         :git/sha "9b32015b1601b3c2615bfb19a1ae905e26018550"}
         ;; d8e5952 (2026-09-10 main) brings d128b50, which is the reason this
         ;; deployment stopped. Measured 2026-09-10, twenty-six days in: all four
         ;; witnesses spinning at view 1,496,141 with `no certificate for the
@@ -70,6 +69,11 @@
         ;; the view landed on the one just spent and every block cost a full
         ;; base timeout. Measured, four standalone processes on one machine:
         ;; d8e5952 25 ms/block, main 86577ed 1,020 ms, #24 22 ms.
+        ;;
+        ;; 9b32015 (main, 2026-12-16): the same replica, taken from
+        ;; kotoba.git/lib/kotoba.ingaCore instead of a copy in inga. cd961d7
+        ;; names libraries whose own repositories no longer exist, so nothing
+        ;; could be built from it.
         ;; The candle fold. The terminal draws from the same library, so
         ;; `/candles` and the chart cannot disagree about what a candle is.
         ;; The IPLD layer: canonical DAG-CBOR and CIDv1. Block identity is a
@@ -110,9 +114,15 @@
         ;; balance, withdrawals that raise a claim instead of deleting money,
         ;; who may mint committed to the root, liquidation driven by the block
         ;; rather than by a keeper, and cancel-all / amend.
+        ;;
+        ;; 15def52 (main, 2026-12-22) brings the i53 overflow package
+        ;; (torihiki#52): accumulators saturate, `mul-rate` is exact, and an
+        ;; amount, quantity or notional past 2^53-1 is refused by `validate`
+        ;; with a reason. Before it, JVM and JS replicas could round the same
+        ;; sum differently and part at the state root.
         io.github.kotoba-lang/torihiki
         {:git/url "https://github.com/kotoba-lang/torihiki.git"
-         :git/sha "6f3a28d185dd19749329cac58bc865a582ef794f"}
+         :git/sha "15def5216747e0e7e5c334e2b41c7a6f3790a106"}
         io.github.kotoba-lang/bytes
         {:git/url "https://github.com/kotoba-lang/kotoba.git"
          :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
@@ -141,5 +151,6 @@
         ;; under `blocks/<cid>`, and already has the ranged reads a packed store
         ;; would need later.
         io.github.kotoba-lang/kotobase-storage-s3
-        {:git/url "https://github.com/kotoba-lang/kotobase-storage-s3.git"
-         :git/sha "a26ad495c1327056b3b168e1922d245fe9a35927"}}}
+        {:git/url "https://github.com/kotoba-lang/kotoba.git"
+         :git/sha "caf7aa3c079f777f18efa5a454e199367ab45f13"
+         :deps/root "lib/kotoba.kotobaseStorage/providers/kotoba.kotobase.storage.s3"}}}

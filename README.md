@@ -20,8 +20,12 @@ and deprecated.** It has none of the duties above, does not follow epochs,
 cannot be one of several independent operators (all its keys sit in one
 account), and its premise — one vendor's object guaranteeing a single writer —
 is the dependency the roadmap removes. It stays in the tree for its history
-and its measurements; do not build on it or deploy it anew. The sections below
-that describe it are kept as a record.
+and its measurements; do not build on it or deploy it anew. **Do not use it for
+market data either**: its tape and candles read the engine's `bk/fills` buffer,
+which stops at `ev-cap`, so past that many events in a block they differ from
+the standalone node's, which read `:block-fills`. It is excluded from the
+builds — there is no build or deploy script and no compiler configuration for
+it. The sections below that describe it are kept as a record.
 
 The deployed `torihiki-node` / `torihiki-validator-v3` Workers are a stalled
 devnet (`v3` at height 5805) and are not where this chain is going.
@@ -114,18 +118,28 @@ chain, not a latency. That is what both deployments gave on 2026-09-23:
   predates that — the section above on Durable Objects not picking up deploys,
   again.
 
-`script/nbb-classpath.cljk` resolves pins through sibling checkouts, so it
-fails from a worktree whose siblings are not beside it (`unresolvable: io-ipld
-… no checkout`); build the classpath from the main checkout and pass it in.
+`script/nbb-classpath.cljk` resolves pins through checkouts of the repositories
+that own them (`kotoba`, `inga`, `torihiki`), used only as object stores. Beside
+this repository by default; from a worktree, set `KOTOBA_CHECKOUTS` to the
+directory that holds them, or it stops with `unresolvable: … no checkout`.
 
 ## Run
 
 ```bash
-npm install
-npm run build
-npx wrangler deploy
+npm ci
+npm test                                                                 # unit tests
 kbb --backend sci --classpath <path-to>/torihiki/src client.cljk <url>   # signing client
 ```
+
+Four validators on loopback, each with its own generated seed, from genesis to a
+given height, with the block hashes compared (`--stop-one` kills one half way):
+
+```bash
+KBB_ENGINE=<org-babashka-nbb>/cli.js CP="$(kbb --backend sci script/nbb-classpath.cljk)" \
+  node script/local-cluster.mts --height 60
+```
+
+A real set is placed with `deploy/` — see `deploy/README.md`.
 
 ## Validator duties (standalone)
 

@@ -2,7 +2,9 @@
   "One validator process, one consensus seed, from SEED_PATH (design
   section 4 step 1). Every seed here is a generated throwaway value;
   the temporary file a test creates is removed inside the test."
-  (:require [cljs.test :refer [deftest is testing]]
+  (:require ["node:fs" :as fs]
+            ["node:os" :as os]
+            [cljs.test :refer [deftest is testing]]
             [kotoba.lang.text :as str]
             [torihiki-node.standalone :as sa]
             [torihiki-node.claims :as claims]))
@@ -11,7 +13,7 @@
 
 (deftest legacy-worker-secrets-are-refused
   (is (seq (sa/seed-guard-errors {"W1_KEY" "x" "SEED_PATH" "/tmp/k"}
-                                 {:exists? true :mode 384}))))
+                                 {:exists? true :mode 384})))
   (testing "the refusal names the secret kind, never its value"
     (let [errs (sa/seed-guard-errors {"W2_KEY" "supersecretvalue"} {:exists? false :mode nil})]
       (is (seq errs))
@@ -22,7 +24,7 @@
     (is (seq (sa/seed-guard-errors {"SEED_PATH" "/tmp/k" "SEED_W1" "x"}
                                    {:exists? true :mode 384}))))
   (testing "SEED_witness without SEED_PATH"
-    (is (seq (sa/seed-guard-errors {"SEED_W1" "x"} {:exists? false :mode nil}))))) 
+    (is (seq (sa/seed-guard-errors {"SEED_W1" "x"} {:exists? false :mode nil})))))
 
 (deftest a-clean-single-seed-configuration-passes
   (is (empty? (sa/seed-guard-errors {"SEED_PATH" "/tmp/k"} {:exists? true :mode 384}))))
@@ -31,21 +33,25 @@
   (testing "group/world-accessible mode is refused"
     (is (seq (sa/seed-guard-errors {"SEED_PATH" "/tmp/k"} {:exists? true :mode 420}))))
   (testing "a missing file is refused"
-    (is (seq (sa/seed-guard-errors {"SEED_PATH" "/tmp/k"} {:exists? false :mode nil}))))) 
+    (is (seq (sa/seed-guard-errors {"SEED_PATH" "/tmp/k"} {:exists? false :mode nil})))))
 
 (deftest seed-path-round-trip-with-a-generated-test-seed
-  (let [fs (js/require "node:fs")
-        os (js/require "node:os")
-        path (str (.-tmpdir os) "/torihiki-seed-guard-test-" (js/Date.now) "-key")]
+  (let [path (str (os/tmpdir) "/torihiki-seed-guard-test-" (js/Date.now) "-key")]
     (try
-      (.writeFileSync fs path good-seed #js {:mode 384})
-      (set! (aget js/process.env "SEED_PATH") path)
+      (fs/writeFileSync path good-seed #js {:mode 384})
+      (aset js/process.env "SEED_PATH" path)
       (let [[errs seed] (sa/seed-path-errors)]
         (is (empty? errs))
         (is (= good-seed seed)))
       (finally
-        (.unlinkSync fs path)
+        (fs/unlinkSync path)
         (js-delete js/process.env "SEED_PATH")))))
+
+(deftest no-seed-path-means-no-loaded-seed
+  (testing "the runner sets no SEED_PATH, so the loaded seed is nil and the
+  devnet keys are derived (it was once the var's own docstring)"
+    (is (nil? sa/seed-path-seed))
+    (is (= (set sa/witnesses) (set (keys sa/keys-of))))))
 
 (deftest operators-independent-stays-false
   (let [flags (:flags (claims/status :validator))]

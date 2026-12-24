@@ -172,11 +172,16 @@
   multi-validator secret, sorted. W1_KEY through W4_KEY are the Cloudflare
   Worker secrets of the single-operator deployment; SEED_witness keys are
   the per-host standalone secrets. A validator process may hold at most
-  the one seed named by SEED_PATH, so any other key here is a refusal."
+  the one seed named by SEED_PATH, so any other key here is a refusal.
+  SEED_PATH itself names a file and carries no seed."
   [environ]
   (sort (filter #(or (re-matches #"W[0-9]+_KEY" %)
-                     (re-matches #"SEED_[A-Za-z0-9_-]+" %))
+                     (and (not= "SEED_PATH" %)
+                          (re-matches #"SEED_[A-Za-z0-9_-]+" %)))
                 (keys environ))))
+
+(defn- process-environ []
+  (into {} (map vec) (js/Object.entries js/process.env)))
 
 (defn seed-guard-errors
   "Why this validator process must refuse to start, given its environment
@@ -219,25 +224,27 @@
   []
   (let [path (env "SEED_PATH" nil)]
     (if-not path
-      [[] nil]
+      ;; Judged too: a seed handed over in the environment is refused whether
+      ;; or not SEED_PATH is also set.
+      [(seed-guard-errors (process-environ) {:exists? false :mode nil}) nil]
       (try
         (let [st (fs/statSync path)
               mode (bit-and (.-mode st) 511)
               content (str/trim (fs/readFileSync path "utf8"))]
           (if (re-matches #"[0-9a-fA-F]{64}" content)
-            [(seed-guard-errors js/process.env {:exists? true :mode mode}) (str/lower content)]
-            [(conj (seed-guard-errors js/process.env {:exists? true :mode mode})
+            [(seed-guard-errors (process-environ) {:exists? true :mode mode}) (str/lower content)]
+            [(conj (seed-guard-errors (process-environ) {:exists? true :mode mode})
                    (str "refusing to start: SEED_PATH " path
                         " must hold exactly one 64-hex Ed25519 seed")) nil]))
         (catch :default _
-          [(seed-guard-errors js/process.env {:exists? false :mode nil}) nil])))))
+          [(seed-guard-errors (process-environ) {:exists? false :mode nil}) nil])))))
 
-
-(defonce seed-path-seed
-  "The single SEED_PATH seed, read once at load. Nil when SEED_PATH is
-  unset (the derived devnet path) or refused (see seed-path-errors; -main
-  exits before serving in that case)."
-  (second (seed-path-errors)))
+;; The single SEED_PATH seed, read once at load. Nil when SEED_PATH is unset
+;; (the derived devnet path) or refused (see seed-path-errors; -main exits
+;; before serving in that case). A comment and not a docstring: `defonce` takes
+;; no docstring, and one written there became the seed itself, so this node
+;; died at load with an ASN.1 error from the day the guard landed.
+(defonce seed-path-seed (second (seed-path-errors)))
 
 (defn- seed-for
   "A witness's seed. When SEED_PATH named the file this process loaded,
@@ -720,12 +727,68 @@
                             "Access-Control-Allow-Origin" "*"})
   (.end res (js/JSON.stringify (clj->js body))))
 
-(defn- read-body [req]
+(def ^:const max-tx-bytes
+  "What `/tx` reads before it answers 413. `mempool/max-body` counts
+  characters, and a UTF-8 character is at most four bytes, so nothing the
+  mempool would accept is over this; the exact cap is applied after decoding."
+  (* 4 mempool/max-body))
+
+(def ^:const max-rpc-bytes
+  "What `/rpc` reads before it answers 413. EIP-170 code is 24,576 bytes, twice
+  that in hex, and a batch carries several calls."
+  (* 256 1024))
+
+(defn read-body
+  "The request body as a string, or `:too-large` once it passes `limit` bytes.
+
+  This buffered whatever arrived, so one POST could hold any amount of this
+  process's memory. Past the limit nothing more is kept: the listener goes,
+  the chunks go, and the stream is paused rather than drained, so the sender
+  is held by TCP instead of being read to the end."
+  [req limit]
   (js/Promise.
    (fn [resolve _]
-     (let [chunks (atom "")]
-       (.on req "data" (fn [c] (swap! chunks str c)))
-       (.on req "end" (fn [] (resolve @chunks)))))))
+     (let [chunks (atom [])
+           size (atom 0)
+           settled (atom false)
+           settle! (fn [v]
+                     (when-not @settled
+                       (reset! settled true)
+                       (reset! chunks [])
+                       (resolve v)))
+           refuse! (fn [] (.pause req) (settle! :too-large))
+           declared (js/parseInt (or (aget (.-headers req) "content-length") "0") 10)]
+       (if (> declared limit)
+         (refuse!)
+         (do
+           (.on req "data"
+                (fn [c]
+                  (when-not @settled
+                    (if (> (swap! size + (.-length c)) limit)
+                      (refuse!)
+                      (swap! chunks conj c)))))
+           (.on req "end"
+                (fn []
+                  (when-not @settled
+                    ;; Decoded once, whole: chunk by chunk, a character split
+                    ;; across two of them came out as two replacements.
+                    (settle! (.toString (js/Buffer.concat (into-array @chunks)) "utf8")))))))))))
+
+(defn- too-large!
+  "413, and close: the rest of the body is unread, so this connection cannot
+  carry another request."
+  [res limit]
+  (.setHeader res "Connection" "close")
+  (json-response res 413 {:ok false :reason "too-large" :max limit}))
+
+(defn- internal-error!
+  "What a route that throws answers. A handler for the synchronous catch in
+  `handle-http` and for the async routes' promises alike: a rejection nobody
+  handles is not a failed request, it is the end of this process."
+  [res]
+  (fn [e]
+    (try (json-response res 500 {:error "internal" :message (str (.-message e))})
+         (catch :default _ nil))))
 
 ;; ── JSON-RPC ────────────────────────────────────────────────────────────────
 
@@ -1016,24 +1079,31 @@
                                 :have (count (:chain s))}))
 
       "/rpc"
-      (-> (read-body req)
+      (-> (read-body req max-rpc-bytes)
           (.then (fn [body]
-                   (let [j (js->clj (js/JSON.parse body) :keywordize-keys true)]
-                     (json-response res 200
-                                    (if (vector? j)
-                                      (mapv #(rpc-call state %) j)
-                                      (rpc-call state j)))))))
+                   (if (= :too-large body)
+                     (too-large! res max-rpc-bytes)
+                     (let [j (try (js->clj (js/JSON.parse body) :keywordize-keys true)
+                                  (catch :default _ ::not-json))]
+                       (if (= ::not-json j)
+                         (json-response res 400 (rpc-error nil -32700 "parse error"))
+                         (json-response res 200
+                                        (if (vector? j)
+                                          (mapv #(rpc-call state %) j)
+                                          (rpc-call state j))))))))
+          (.catch (internal-error! res)))
 
       "/tx"
-      (-> (read-body req)
+      (-> (read-body req max-tx-bytes)
           (.then (fn [body]
-                   (if (> (count body) mempool/max-body)
+                   (if (or (= :too-large body) (> (count body) mempool/max-body))
                      ;; inga refuses a block holding a proposal this long, so
                      ;; accepting it would only spoil this node's next block.
-                     (json-response res 413 {:ok false :reason "too-large" :max mempool/max-body})
+                     (too-large! res mempool/max-body)
                      (do (swap! state r/submit body)
                          (track-tx! body ex)
-                         (json-response res 200 {:ok true}))))))
+                         (json-response res 200 {:ok true})))))
+          (.catch (internal-error! res)))
 
       ;; What became of one transaction, by its signature (any spelling):
       ;; "applied" or "rejected" with the engine's reason and height when
@@ -1934,7 +2004,7 @@
              (.finally (fn [] (swap! follow-state assoc :busy false)))))))
    300))
 
-(defn- handle-http
+(defn handle-http
   "Every request, behind a catch. A route that throws is a 500 for that
   request — not an uncaught exception that stops the replica, which would make
   any route bug a remote way to take a validator down."
@@ -1942,8 +2012,7 @@
   (try
     (handle-http* req res)
     (catch :default e
-      (try (json-response res 500 {:error "internal" :message (str (.-message e))})
-           (catch :default _ nil)))))
+      ((internal-error! res) e))))
 
 (defn- config-errors
   "What is wrong with this replica's configuration, before anything listens.
