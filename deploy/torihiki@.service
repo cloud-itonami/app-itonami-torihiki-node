@@ -19,7 +19,10 @@ WorkingDirectory=/opt/torihiki
 EnvironmentFile=/etc/torihiki/common.env
 EnvironmentFile=/etc/torihiki/%i.env
 Environment=W=%i
-ExecStart=/usr/bin/npx kbb --backend sci -cp src:%h/.torihiki/cp -m torihiki-node.standalone
+# KBB_ENGINE (common.env) is the pinned engine from deploy/README.md. Never
+# `npx kbb`: the `kbb` on npm is an unrelated package of someone else, and this
+# process can read the validator's seed. `$$` is systemd's way to write `$`.
+ExecStart=/bin/sh -c 'exec /usr/bin/node "$$KBB_ENGINE" --classpath "$$(cat .classpath)" -m torihiki-node.standalone'
 Restart=always
 RestartSec=2
 # The log and the checkpoints. Losing them means a replica that rejoins from

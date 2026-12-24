@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:deploy": "node --test test/observer-watch.test.mts",
     "test": "kbb --backend sci --classpath \"$(kbb --backend sci script/nbb-classpath.cljk)\" script/tests-on-nbb.cljk"
   },
   "dependencies": {
