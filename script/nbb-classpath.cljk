@@ -1,9 +1,15 @@
 ;; The classpath `script/tests-on-nbb.cljk` needs, built from the deps.edn
 ;; pins without starting a JVM.
 ;;
-;;   node -e ''                       # nothing to install
 ;;   kbb --backend sci script/nbb-classpath.cljk    # prints one classpath on stdout
-;;   kbb --backend sci --classpath "$(kbb --backend sci script/nbb-classpath.cljk)" script/tests-on-nbb.cljk
+;;
+;; Use script/nbb-test.sh (or script/nbb-leg.sh) to actually run something
+;; with it: they wrap this two-step AND install the one JS dependency the
+;; suite reaches through kotoba.bytes (@noble/hashes). A clean checkout has
+;; package.json but no node_modules, and the require then fails at load with
+;; "Cannot find module '@noble/hashes/sha2.js'" (measured 2026-10-24) —
+;; `node -e '' # nothing to install`, this file's old claim above the old
+;; invocation here, was wrong.
 ;;
 ;; ## Why not `kbb -Spath`
 ;;
@@ -23,6 +29,16 @@
 ;; So each pin is extracted with `git archive <sha>` into `.nbb-deps/<name>/`.
 ;; The checkout is used only as an object store.
 ;;
+;; ## Monorepo pins (since PR #74/#75)
+;;
+;; The pins are git deps in one monorepo (kotoba.git) now, each with a
+;; `:deps/root` under `lib/`. Two consequences, both measured on 2026-10-28
+;; ("unresolvable: pprint @ b94158fd … — commit not in …/pprint", exit 2):
+;; the object store is the repo named by `:git/url` (basename minus `.git`),
+;; not the dep name's standalone checkout; and the extraction is the
+;; `:deps/root` SUBTREE (`git archive <sha>:<deps-root>`), so `<dest>/src`
+;; and `<dest>/deps.edn` are the library's own, not the monorepo root's.
+;;
 ;; ## It refuses rather than returning a short classpath
 ;;
 ;; An unresolvable pin exits 2 with the name and sha on stderr. A short
@@ -30,7 +46,7 @@
 ;; reads like a code error rather than a missing dependency -- and if it were
 ;; short in a way that still loaded, it would run a subset and report a pass.
 (ns nbb-classpath
-  (:require [clojure.edn :as edn]
+  (:require [kotoba.lang.edn :as edn]
             [kotoba.lang.text :as str]
             [nbb.core :refer [*file*]]
             ["fs" :as fs]
@@ -43,30 +59,43 @@
 ;; Where to look for the object store holding a pinned commit. `west` puts
 ;; every project at `orgs/<org>/<name>`, so the superproject root is four
 ;; levels up from this repo; `KOTOBA_CHECKOUTS` overrides that for a layout
-;; that is not this workspace's.
+;; that is not this workspace's. The name is the `:git/url` basename minus
+;; `.git` — the repo that OWNS the sha — not the dep name (they diverge for
+;; monorepo pins; see above).
 (defn- checkout-dir [nm]
   (or (some-> (aget js/process.env "KOTOBA_CHECKOUTS") (path/join nm))
       (path/join repo ".." nm)))
+
+(defn- store-name [spec]
+  (when-let [url (:git/url spec)]
+    (path/basename (str/replace url #"\.git$" ""))))
 
 (defn- run [cmd]
   (try {:ok (str (cp/execSync cmd #js{:stdio #js["ignore" "pipe" "ignore"]}))}
        (catch :default e {:err (.-message e)})))
 
-(defn- extract! [nm sha]
-  (let [dest (path/join cache nm)]
-    (if (fs/existsSync dest)
+(defn- extract! [nm sha spec]
+  (let [dest (path/join cache nm)
+        stamp (path/join dest ".pin")
+        pin (str sha " " (:deps/root spec))]
+    (if (and (fs/existsSync stamp) (= pin (str (fs/readFileSync stamp "utf8"))))
       dest
-      (let [co (checkout-dir nm)]
+      (let [co (checkout-dir (or (store-name spec) nm))
+            root (:deps/root spec)
+            tree (if root (str sha ":" root) sha)]
         (when-not (fs/existsSync co)
           (js/console.error (str "unresolvable: " nm " @ " sha " — no checkout at " co))
           (js/process.exit 2))
         (when (:err (run (str "git -C " co " cat-file -e " sha "^{commit}")))
           (js/console.error (str "unresolvable: " nm " @ " sha " — commit not in " co))
           (js/process.exit 2))
+        ;; A cached extraction of an older pin is not this pin.
+        (fs/rmSync dest #js{:recursive true :force true})
         (fs/mkdirSync dest #js{:recursive true})
-        (when-let [e (:err (run (str "git -C " co " archive " sha " | tar -x -C " dest)))]
+        (when-let [e (:err (run (str "git -C " co " archive " tree " | tar -x -C " dest)))]
           (js/console.error (str "extract failed: " nm " @ " sha " — " e))
           (js/process.exit 2))
+        (fs/writeFileSync stamp pin)
         dest))))
 
 (defn- deps-of [dir]
@@ -76,15 +105,33 @@
       ;; friends, which this path does not use and cannot resolve.
       (:deps (edn/read-string (str (fs/readFileSync f "utf8")))))))
 
-(defn- walk! [dir seen acc]
-  (doseq [[coord v] (deps-of dir)]
-    (when-let [sha (:git/sha v)]
-      (let [nm (name coord)]
-        (when-not (@seen nm)
-          (swap! seen conj nm)
-          (let [d (extract! nm sha)]
-            (swap! acc conj (path/join d "src"))
-            (walk! d seen acc)))))))
+;; The monorepo's libraries name each other as `:local/root "../kotoba.x"`.
+;; Inside an extracted subtree that path leads nowhere, so it is read as what
+;; it is: the same commit of the same repository, at the sibling directory.
+(defn- as-git-pin [parent v]
+  (cond
+    (:git/sha v) v
+    (and (:local/root v) (:deps/root parent))
+    (assoc parent :deps/root (path/join (:deps/root parent) (:local/root v)))))
+
+;; Breadth first, so a coordinate named nearer the root decides: this repo's
+;; deps.edn before its dependencies', which is what tools.deps does with a
+;; top-level coordinate. Depth first, the pin that won was whichever library
+;; happened to be walked first.
+(defn- walk! [root seen acc]
+  (loop [level [[root nil]]]
+    (when (seq level)
+      (recur
+       (vec
+        (for [[dir parent] level
+              [coord v] (deps-of dir)
+              :let [spec (as-git-pin parent v)
+                    nm (name coord)]
+              :when (and spec (not (@seen nm)))]
+          (do (swap! seen conj nm)
+              (let [d (extract! nm (:git/sha spec) spec)]
+                (swap! acc conj (path/join d "src"))
+                [d spec]))))))))
 
 (let [seen (atom #{})
       acc (atom [])]

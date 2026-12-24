@@ -3,12 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "amu compile --target wasm32-browser worker",
-    "deploy": "npm run build && wrangler deploy"
-  },
-  "devDependencies": {
-    "shadow-cljs": "2.28.20",
-    "wrangler": "^4.0.0"
+    "test": "kbb --backend sci --classpath \"$(kbb --backend sci script/nbb-classpath.cljk)\" script/tests-on-nbb.cljk"
   },
   "dependencies": {
     "@noble/curves": "^1.9.7",
