@@ -2,11 +2,12 @@
 // several times: does it commit, and do the replicas agree?
 //
 //   KBB_ENGINE=<org-babashka-nbb>/cli.js CP="$(kbb --backend sci script/nbb-classpath.cljk)" \
-//     node script/local-cluster.mts [--runs 1] [--height 60] [--timeout-s 90] [--base-port 21400] [--stop-one]
+//     node script/local-cluster.mts [--runs 1] [--height 60] [--timeout-s 90] [--base-port 21400] [--stop-one] [--observer]
 //
 // Each validator gets its own generated seed in its own 0600 file (SEED_PATH) and the other three
 // public keys, so key-provenance is what a real set would report. Seeds, logs and chain data live in a
 // temporary directory that is removed after a passing run and kept, with its path printed, after a failing one.
+// --observer adds a node outside the set that starts late, and compares its state root with the signed ones.
 // Loopback only; nothing here talks to a deployed chain.
 import { spawn, type ChildProcess } from "node:child_process";
 import { createPrivateKey, createPublicKey, randomBytes } from "node:crypto";
@@ -14,6 +15,7 @@ import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } fr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { observe, type Round } from "../deploy/observer-watch.mts";
 
 const { values } = parseArgs({
   options: {
@@ -22,6 +24,7 @@ const { values } = parseArgs({
     "timeout-s": { type: "string", default: "90" },
     "base-port": { type: "string", default: "21400" },
     "stop-one": { type: "boolean", default: false },
+    observer: { type: "boolean", default: false },
   },
 });
 const runs = Number(values.runs);
@@ -55,6 +58,29 @@ async function hashAt(index: number, height: number): Promise<string | null> {
   }
 }
 
+/** Starts a node outside the set and returns its first round that a quorum of signed roots answers. */
+async function follow(dir: string, publicKeys: Record<string, string>, children: ChildProcess[]): Promise<Round | null> {
+  const members = names.map((_, i) => `http://127.0.0.1:${basePort + 100 + i}`);
+  const log = openSync(join(dir, "observer.log"), "w");
+  mkdirSync(join(dir, "observer"));
+  children.push(spawn(process.execPath, [engine!, "--classpath", classpath!, "-m", "torihiki-node.standalone"], {
+    env: {
+      PATH: process.env.PATH, HOME: process.env.HOME, ...publicKeys,
+      OBSERVER: "1", WITNESSES: names.join(","), CHAIN_ID: "torihiki-local-cluster", CHAIN_VALIDATORS: "1",
+      HTTP_PEERS: names.map((name, i) => `${name}@${members[i]}`).join(","),
+      HTTP_PORT: String(basePort + 109), DATA_DIR: join(dir, "observer"),
+    },
+    stdio: ["ignore", log, log],
+  }));
+  closeSync(log);
+  let round: Round | null = null;
+  for (const until = Date.now() + timeoutMs; Date.now() < until; await sleep(500)) {
+    round = await observe(`http://127.0.0.1:${basePort + 109}`, members);
+    if (round.same >= 3 || round.different.length > 0 || round.halted.length > 0) return round;
+  }
+  return round;
+}
+
 async function runOnce(run: number): Promise<boolean> {
   const dir = mkdtempSync(join(tmpdir(), "torihiki-cluster-"));
   const publicKeys: Record<string, string> = {};
@@ -85,6 +111,7 @@ async function runOnce(run: number): Promise<boolean> {
   let stoppedAt: number | null = null;
   let ok = false;
   let reason = "timeout";
+  let observed: Round | null = null;
   try {
     while (Date.now() - started < timeoutMs) {
       await sleep(500);
@@ -103,6 +130,11 @@ async function runOnce(run: number): Promise<boolean> {
         const hashes = await Promise.all(live.map((i) => hashAt(i, lowest - 5)));
         ok = hashes.every((hash) => typeof hash === "string" && hash === hashes[0]);
         reason = ok ? "agreed" : `hashes differ at ${lowest - 5}: ${JSON.stringify(hashes)}`;
+        if (ok && values.observer) {
+          observed = await follow(dir, publicKeys, children);
+          ok = observed !== null && observed.same >= 3 && observed.different.length === 0 && observed.halted.length === 0;
+          if (!ok) reason = "the observer did not reach the signed state root";
+        }
         break;
       }
     }
@@ -110,7 +142,7 @@ async function runOnce(run: number): Promise<boolean> {
     for (const child of children) child.kill("SIGKILL");
   }
   console.log(JSON.stringify({
-    run, ok, reason, seconds: Math.round((Date.now() - started) / 100) / 10, stoppedAt,
+    run, ok, reason, ...(observed ? { observed } : {}), seconds: Math.round((Date.now() - started) / 100) / 10, stoppedAt,
     heads: heads.map((h) => h && { height: h.height, view: h.view, root: h.root ?? h.stateRoot }), ...(ok ? {} : { dir }),
   }));
   if (ok) rmSync(dir, { recursive: true, force: true });

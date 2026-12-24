@@ -42,10 +42,20 @@ Run one host per validator unless the point is a trial.
 
 ```
 apt install nodejs npm
-npm i -g nbb
 useradd -r -s /usr/sbin/nologin torihiki
-git clone https://github.com/kotoba-lang/torihiki-node /opt/torihiki
-cd /opt/torihiki && npm ci && kbb --backend sci script/nbb-classpath.cljk > ~torihiki/.torihiki/cp
+
+# The engine, at a fixed commit. Not `npx kbb` or `npm i -g kbb`: that name on
+# npm belongs to an unrelated package.
+git clone https://github.com/kotoba-lang/org-babashka-nbb /opt/torihiki-engine
+cd /opt/torihiki-engine && git checkout --detach 1675e6aab65d5a99e37840cc5012bc2eca6f4a07
+npm install --omit=dev --ignore-scripts
+
+# The node and its pinned sources. KOTOBA_CHECKOUTS holds clones of
+# kotoba-lang/kotoba, inga and torihiki, used only to read the pinned commits;
+# its path must have no spaces.
+git clone https://github.com/cloud-itonami/app-itonami-torihiki-node /opt/torihiki
+cd /opt/torihiki && npm ci
+KOTOBA_CHECKOUTS=/opt/torihiki-pins node /opt/torihiki-engine/cli.js script/nbb-classpath.cljk > .classpath
 
 install -d -m 0750 -o torihiki /etc/torihiki
 install -m 0640 -o torihiki deploy/common.env.example /etc/torihiki/common.env
@@ -71,6 +81,16 @@ The public halves have to be agreed before the chain starts: leadership and
 every certificate are checked against the set, so a key introduced later is a
 validator nobody accepts.
 
+The public half, for `PUB_W1` .. `PUB_W4` in `common.env` on every host:
+
+```
+( printf '302e020100300506032b657004220420'; cat /etc/torihiki/w1.seed ) | tr -d '\n' | xxd -r -p |
+  openssl pkey -inform DER -pubout -outform DER | base64 | tr -d '\n'
+```
+
+`/head` names where each key came from under `keys`. Do not go on while it
+says that a key is derived.
+
 ## Ports
 
 - **19401** between validators (WebSocket). Open to the other three only.
@@ -88,6 +108,24 @@ Two questions, and they fail apart: **is the chain moving**, and **is this
 replica on the same one**. A replica can be perfectly healthy and alone, or in
 touch with everybody and stuck. A check that asks only one of those will call
 one of those states fine.
+
+## The seven-day observer
+
+An observer is a full node that votes on nothing: it takes blocks from the
+validators over HTTP and computes the state itself. Copy `observer.env.example`
+to `/etc/torihiki/observer.env`, start `torihiki@observer`, and run beside it:
+
+```
+node deploy/observer-watch.mts --observer http://127.0.0.1:8809 \
+  --members http://10.0.0.11:8801,http://10.0.0.12:8801,http://10.0.0.13:8801,http://10.0.0.14:8801 \
+  --log /var/lib/torihiki/observer-watch.jsonl
+```
+
+Every minute it compares the observer's state root with the roots the
+validators signed at the same height, and it checks that no node reports a
+halt. It exits 0 after seven days without a difference or a gap longer than ten
+minutes, and 1 as soon as there is one. The log is the evidence; the program can
+be restarted on the same log. It needs Node 24.2 or newer.
 
 ## What a replica recovers from by itself
 

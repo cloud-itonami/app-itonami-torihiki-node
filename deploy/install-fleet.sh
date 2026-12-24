@@ -35,12 +35,22 @@ LABEL="cloud.murakumo.torihiki.$W"
 UW=$(echo "$W" | tr a-z A-Z)
 PORT_L="${LISTEN_PORT:-19401}"; PORT_H="${HTTP_PORT:-8801}"
 
+# The engine that runs the node: a checkout of kotoba-lang/org-babashka-nbb at
+# the commit in deploy/README.md, installed. Never `npx kbb`: the `kbb` on npm
+# is an unrelated package of someone else, and this process can read the seed.
+: "${KBB_ENGINE:?set KBB_ENGINE to the cli.js of the pinned engine (deploy/README.md)}"
+ENGINE_DIR="$(cd "$(dirname "$KBB_ENGINE")" && pwd)"
+test -f "$ENGINE_DIR/cli.js" && test -d "$ENGINE_DIR/node_modules/import-meta-resolve" || { echo "KBB_ENGINE is not an installed engine" >&2; exit 2; }
 test -d "$REPO/.nbb-deps" || { echo "no .nbb-deps -- run: kbb --backend sci script/nbb-classpath.cljk" >&2; exit 2; }
 
 echo "== $HOST: staging source and pinned dependencies"
 ssh "$HOST" 'mkdir -p ~/.torihiki/data ~/Library/LaunchAgents'
 rsync -a --delete "$REPO/src/" "$HOST:.torihiki/src/"
 rsync -a --delete "$REPO/.nbb-deps/" "$HOST:.torihiki/.nbb-deps/"
+ssh "$HOST" 'mkdir -p ~/.torihiki/engine/node_modules'
+rsync -a "$ENGINE_DIR/cli.js" "$ENGINE_DIR/package.json" "$HOST:.torihiki/engine/"
+rsync -a --delete "$ENGINE_DIR/lib/" "$HOST:.torihiki/engine/lib/"
+rsync -aL --delete "$ENGINE_DIR/node_modules/import-meta-resolve/" "$HOST:.torihiki/engine/node_modules/import-meta-resolve/"
 # The npm half. `.nbb-deps` carries the Clojure sources of the git pins and
 # nothing else -- `ws` for the peer sockets and `@noble/hashes` for the CID,
 # both required at runtime on :cljs, come from package.json. Shipping the
@@ -68,7 +78,7 @@ cd "\$HOME/.torihiki"
 CP="src"
 for d in .nbb-deps/*/src; do CP="\$CP:\$d"; done
 export SEED_PATH="\$HOME/.torihiki/seed"
-exec npx --yes kbb --backend sci --classpath "\$CP" -m torihiki-node.standalone
+exec node "\$HOME/.torihiki/engine/cli.js" --classpath "\$CP" -m torihiki-node.standalone
 RUN
 ssh "$HOST" 'chmod +x ~/.torihiki/run.sh'
 

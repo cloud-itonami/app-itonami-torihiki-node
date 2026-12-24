@@ -412,6 +412,9 @@
 ;; The trees themselves, so a proof is a path lookup and not a rebuild of the
 ;; whole state per request.
 (defonce attested-trees (atom (sorted-map)))
+;; The root alone, for longer than its tree and on any node: an observer signs
+;; nothing, and this is how it is compared with the set (deploy/observer-watch.mts).
+(defonce attested-roots (atom (sorted-map)))
 
 (declare sign-as member?)
 
@@ -428,6 +431,7 @@
               root (:hash (:root t))
               e (get-in ex [:epoch :n] 0)]
           (swap! attested-trees (fn [m] (into (sorted-map) (take-last 8 (assoc m h t)))))
+          (swap! attested-roots (fn [m] (into (sorted-map) (take-last 64 (assoc m h root)))))
           (when (member? me)
             (swap! attestations
                    (fn [m] (into (sorted-map)
@@ -994,6 +998,17 @@
               (json-response res 200 {:chain chain-id :witness me :epoch (:epoch a) :height h
                                       :root (:root a) :sig (:sig a) :pubkey (pub-of me)})
               (json-response res 404 {:error "no attestation at that height here"})))))
+
+      ;; The state root this node computed at an attestation height, unsigned;
+      ;; `h` omitted, the newest it has. A claim of this node, not of the set.
+      "/root"
+      (let [h (some-> (q "h") (js/parseInt 10))]
+        (if (and h (js/isNaN h))
+          (json-response res 400 {:error "h must be an integer"})
+          (let [[h root] (if h [h (get @attested-roots h)] (last @attested-roots))]
+            (if root
+              (json-response res 200 {:chain chain-id :witness me :height h :root root})
+              (json-response res 404 {:error "no root at that height here"})))))
 
       ;; An account's merkle-sum proof at an attested height: what a light
       ;; client checks against a root the set signed.
