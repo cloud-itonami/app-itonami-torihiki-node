@@ -27,8 +27,9 @@
   Pure: the node passes in the clock, the checks and the engine's nonces.")
 
 (def max-body
-  "inga's `:max-string`: the longest proposal a block may carry."
-  512)
+  "inga's `:max-proposal`: the longest proposal a block may carry. A proof of a
+  double vote is about 700 characters; at 512 it could never be punished."
+  1024)
 
 (def defaults
   {:cap 4096             ; transactions remembered in all

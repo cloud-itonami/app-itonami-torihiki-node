@@ -2,6 +2,7 @@
   "Transactions a node accepted survive a proposal that loses its height, and
   `/tx-status` says what became of them."
   (:require [cljs.test :refer [deftest is testing]]
+            [inga.wire :as wire]
             [torihiki-node.mempool :as m]))
 
 (def ok (constantly true))
@@ -21,11 +22,12 @@
   (is (empty? (m/admit {} "a" "b" (assoc (t 1 5) :nonce "5") 0 5 ok)) "a nonce that is not a number"))
 
 (deftest a-body-that-cannot-be-in-a-block-is-not-kept
-  ;; Review of #45: inga refuses a block with a proposal over 512 characters,
+  ;; Review of #45: inga refuses a block with a proposal over `max-body` characters,
   ;; and an unsigned pad field keeps the signature valid. Resubmitted for two
   ;; minutes, one such body spoiled every block this node led.
-  (is (empty? (admit {} "a" 5 5 ok (apply str (repeat 513 "x")))))
-  (is (seq (admit {} "a" 5 5 ok (apply str (repeat 512 "x"))))))
+  (is (= m/max-body (:max-proposal wire/default-limits)) "the node's limit is the one inga enforces")
+  (is (empty? (admit {} "a" 5 5 ok (apply str (repeat (inc m/max-body) "x")))))
+  (is (seq (admit {} "a" 5 5 ok (apply str (repeat m/max-body "x"))))))
 
 (deftest one-transaction-one-entry
   (let [tr (admit {} "a" 5)]
@@ -37,7 +39,7 @@
     (admit {} "a" 4 5 v)
     (admit {} "a" 7 5 v)
     (admit {"a" {}} "a" 5 5 v)
-    (admit {} "a" 5 5 v (apply str (repeat 600 "x")))
+    (admit {} "a" 5 5 v (apply str (repeat (inc m/max-body) "x")))
     (is (zero? @calls) "nothing cheap ruled out was authenticated")))
 
 (deftest the-table-is-bounded

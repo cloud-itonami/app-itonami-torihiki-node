@@ -1,0 +1,157 @@
+;; A validator that signs two blocks at one height loses its bond, end to end,
+;; on a local devnet (keys derived from the chain id, so this script can sign
+;; as every validator; an operator who runs one key twice does the same thing):
+;;
+;;   every operator funds and bonds itself; w5, outside the set, registers
+;;   -> controls: w3 votes twice in DIFFERENT views, and a second vote for w3
+;;      arrives with a signature that is not w3's: nothing may be taken
+;;   -> w4 signs two different blocks at one height in one view, and each vote
+;;      goes to a validator
+;;   -> the bond of w4 is gone, the others' is not; the total is unchanged but
+;;      for what moved to the reporter and the insurance fund
+;;   -> the same offence again takes nothing more
+;;   -> at the next boundary w5 has the seat of w4 and height goes on
+;;
+;;   NODES=w1@http://127.0.0.1:18841,...  WS=w1@ws://127.0.0.1:18741,... \
+;;   CHAIN_ID=... EPOCH_LENGTH=600 \
+;;     kbb --backend sci -cp "src:$CP" script/penalty_e2e.cljk
+(ns penalty-e2e
+  (:require ["node:crypto" :as nc]
+            [kotoba.lang.text :as str]
+            [kotoba.bytes.sha256 :as sha]
+            [promesa.core :as p]
+            [torihiki.address :as addr]
+            [torihiki.auth :as auth]
+            [inga.attest :as att]
+            [inga.wire :as wire]
+            ["ws" :as ws]))
+
+(defn- env [k] (or (aget js/process.env k) (throw (js/Error. (str "set " k)))))
+(def chain-id (env "CHAIN_ID"))
+(def epoch-length (js/parseInt (env "EPOCH_LENGTH") 10))
+(def nodes (into (sorted-map) (for [p (str/split (env "NODES") #",")
+                                    :let [[w u] (str/split p #"@" 2)]] [w u])))
+
+(def ^:private pkcs8 (js/Buffer.from "302e020100300506032b657004220420" "hex"))
+(defn- keypair [w]
+  (let [sk (nc/createPrivateKey #js {:key (js/Buffer.concat #js [pkcs8 (js/Buffer.from (sha/sha256-hex (str chain-id "/" w)) "hex")])
+                                     :format "der" :type "pkcs8"})]
+    {:sk sk :pub (.toString (.export (nc/createPublicKey sk) #js {:format "der" :type "spki"}) "base64")}))
+
+(defn- account [w] (addr/derive (:pub (keypair w))))
+
+(defn- send! [w nonce t]
+  (let [{:keys [sk pub]} (keypair w)
+        a (account w)
+        t (assoc t :account a)
+        sig (.toString (nc/sign nil (js/Buffer.from (auth/signing-payload chain-id a nonce t) "utf8") sk) "base64")]
+    (js/fetch (str (get nodes "w1") "/tx")
+              #js {:method "POST" :body (js/JSON.stringify (clj->js {:tx t :account a :nonce nonce :pubkey pub :sig sig}))})))
+
+(defn- GET [w path]
+  (-> (js/fetch (str (get nodes w) path)) (.then #(.json %))
+      (.then #(js->clj % :keywordize-keys true)) (.catch (fn [_] nil))))
+
+(defn- wait [ms] (p/create (fn [r _] (js/setTimeout r ms))))
+(defn- fail! [what] (println "FAIL:" what) (js/process.exit 1))
+
+
+;; ── votes, straight to a validator's consensus socket ───────────────────────
+
+(def sockets (into {} (for [p (str/split (env "WS") #",")
+                            :let [[w u] (str/split p #"@" 2)]] [w u])))
+
+(defn- vote
+  "A vote of `w`, signed by `signer`'s key, as it crosses the wire."
+  [w signer height view block-hash]
+  {:type :vote :witness w :block-hash block-hash :height height :view view
+   :sig (.toString (nc/sign nil (js/Buffer.from (att/vote-payload chain-id view height block-hash w) "utf8")
+                            (:sk (keypair signer))) "base64")})
+
+(defn- deliver! [to msg]
+  (p/create (fn [res rej]
+              (let [s (ws/WebSocket. (get sockets to))]
+                (.on s "open" (fn [] (.send s (js/JSON.stringify (clj->js (wire/encode msg)))
+                                            (fn [_] (js/setTimeout (fn [] (.close s) (res nil)) 100)))))
+                (.on s "error" rej)))))
+
+(defn- block-name [s] (sha/sha256-hex (str "no such block " s)))
+(def members ["w1" "w2" "w3" "w4"])
+(def staying ["w1" "w2" "w3" "w5"])
+(def bond 100)
+
+(defn- funds
+  "Collateral per operator, as `node` has it. A bond is locked in place, so a
+  penalty shows here and nowhere else."
+  [node]
+  (p/let [xs (p/all (for [w members] (GET node (str "/account?a=" (account w)))))]
+    (zipmap members (map #(or (:collateral %) 0) xs))))
+
+(defn- until [ms f]
+  (p/loop [left ms]
+    (p/let [ok (f)]
+      (if (or ok (neg? left)) ok (p/do (wait 250) (p/recur (- left 250)))))))
+
+;; The chain refuses a set of fewer than four, so a replacement has to stand
+;; ready: with nobody to take the seat, the offender would keep it.
+(p/let [_ (p/all (for [w (conj members "w5")]
+                   (p/do (send! w 1 {:tx :deposit :amount 1000})
+                         (send! w 2 {:tx :bond :validator (account w) :amount bond}))))
+        _ (send! "w5" 3 {:tx :validator-register :witness "w5" :pubkey (:pub (keypair "w5"))})
+        funded (until 8000 (fn [] (p/let [f (funds "w1")] (when (every? #(= 1000 %) (vals f)) f))))
+        _ (when-not funded (p/let [f (funds "w1")] (fail! (str "not funded: " f))))
+        _ (println "funded and bonded" bond "each:" (pr-str funded))
+        hd (GET "w1" "/head")
+        h (+ 40 (:height hd))
+        _ (when (> h (- epoch-length 60)) (fail! "too close to the boundary; use a longer epoch"))
+
+        ;; Controls. Neither is an offence.
+        _ (deliver! "w1" (vote "w3" "w3" h 9001 (block-name "a")))
+        _ (deliver! "w1" (vote "w3" "w3" h 9002 (block-name "b")))
+        _ (deliver! "w1" (vote "w3" "w2" h 9001 (block-name "c")))
+        _ (wait 3000)
+        c (funds "w1")
+        _ (println "after two views and a forged vote:" (pr-str c))
+        _ (when-not (= c funded) (fail! "something was taken without an offence"))
+
+        ;; The offence: one height, one view, two blocks. To two validators:
+        ;; w1 sees both, w2 only learns of it from the proof w1 passes on.
+        ;; At a height not final yet, read again: the controls took time.
+        hd (GET "w1" "/head")
+        h (+ 40 (:height hd))
+        t0 (js/Date.now)
+        _ (deliver! "w2" (vote "w4" "w4" h 9003 (block-name "d")))
+        _ (deliver! "w1" (vote "w4" "w4" h 9003 (block-name "d")))
+        _ (deliver! "w1" (vote "w4" "w4" h 9003 (block-name "e")))
+        after (until 15000 (fn [] (p/let [f (funds "w1")] (when (not= f c) f))))
+        _ (when-not after (fail! "two votes at one height and nothing was taken"))
+        took (- (js/Date.now) t0)
+        lost (- (get c "w4") (get after "w4"))
+        gained (- (reduce + (vals (dissoc after "w4"))) (reduce + (vals (dissoc c "w4"))))
+        _ (println "after the offence:" (pr-str after) "in" took "ms; w4 lost" lost "of" bond
+                   "bonded, the reporter got" gained)
+        _ (when-not (= bond lost) (fail! (str "w4 lost " lost ", not its bond")))
+        _ (when-not (<= 0 gained lost) (fail! "more came out than went in"))
+        _ (when (some (fn [w] (< (get after w) (get c w))) ["w1" "w2" "w3"]) (fail! "an honest operator lost funds"))
+
+        ;; The same offence again, with a third block.
+        _ (deliver! "w1" (vote "w4" "w4" h 9003 (block-name "f")))
+        _ (wait 3000)
+        again (funds "w1")
+        _ (when-not (= again after) (fail! (str "the same offence was charged twice: " again)))
+        _ (println "the same offence again takes nothing")
+
+        ;; Out at the boundary, and the chain goes on.
+        turned (until (* 200 epoch-length) (fn [] (p/let [ds (p/all (for [w staying] (GET w "/duties")))]
+                                     (when (every? #(= staying (get-in % [:segment :witnesses])) ds) ds))))
+        _ (when-not turned (p/let [d (GET "w1" "/duties")] (fail! (str "w4 is still in the set: " (:segment d)))))
+        _ (println "set after the boundary:" (pr-str (get-in (first turned) [:segment :witnesses])))
+        h1 (p/all (for [w staying] (GET w "/head")))
+        _ (wait 5000)
+        h2 (p/all (for [w staying] (GET w "/head")))
+        _ (println "engine heights" (mapv :engine-height h1) "->" (mapv :engine-height h2))
+        all (p/all (for [w staying] (funds w)))]
+  (cond
+    (not (every? true? (map #(> (:engine-height %2) (:engine-height %1)) h1 h2))) (fail! "the chain stopped without w4")
+    (not (apply = all)) (fail! (str "validators disagree about the balances: " all))
+    :else (println "PASS: the offence cost w4 its bond and its seat, once")))

@@ -37,7 +37,7 @@
       (let [seen (atom nil)
             f (e/vote-verifier "c" segs (fn [_ p _] (reset! seen p) true))]
         (f "K" "w1" 105 3 "h" "S")
-        (is (= "engi/vote/v1\nchain=c/epoch-1\nview=3\nheight=5\nblock=h\nwitness=w1\n" @seen))))))
+        (is (= "engi/vote/v2\nchain=c/epoch-1\nview=3\nheight=5\nblock=h\nwitness=w1\n" @seen))))))
 
 (deftest what-the-old-set-ordered-after-the-boundary-is-carried
   (is (= ["t3" "t4"] (e/abandoned-proposals [{:inga.block/height 9 :inga.block/proposals ["t1"]}

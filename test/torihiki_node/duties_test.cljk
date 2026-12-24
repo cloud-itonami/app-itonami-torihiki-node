@@ -51,7 +51,7 @@
   (let [seen (atom nil)
         f (d/vote-verifier "c" (fn [k p s] (reset! seen [k p s]) true))]
     (is (true? (f "K" "w1" 5 2 "h" "S")))
-    (is (= ["K" "engi/vote/v1\nchain=c\nview=2\nheight=5\nblock=h\nwitness=w1\n" "S"] @seen))))
+    (is (= ["K" "engi/vote/v2\nchain=c\nview=2\nheight=5\nblock=h\nwitness=w1\n" "S"] @seen))))
 
 (deftest nonces-survive-a-restart
   (is (= 1 (d/next-nonce (chain) 101 nil)))

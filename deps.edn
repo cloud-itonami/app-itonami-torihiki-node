@@ -32,8 +32,9 @@
         ;; that height and is refused `:does-not-attach`. That is the stall
         ;; root ADR-2800004800 §1d measured on THIS deployment at 1030/1031.
         io.github.kotoba-lang/inga
-        {:git/url "https://github.com/kotoba-lang/inga.git"
-         :git/sha "9b32015b1601b3c2615bfb19a1ae905e26018550"}
+        {:git/url "https://github.com/kotoba-lang/kotoba.git"
+         :git/sha "cd2858265df85b2b40fcb4de476aa0c93a5b41fe"
+         :deps/root "lib/kotoba.ingaCore"}
         ;; d8e5952 (2026-09-10 main) brings d128b50, which is the reason this
         ;; deployment stopped. Measured 2026-09-10, twenty-six days in: all four
         ;; witnesses spinning at view 1,496,141 with `no certificate for the
@@ -74,6 +75,12 @@
         ;; kotoba.git/lib/kotoba.ingaCore instead of a copy in inga. cd961d7
         ;; names libraries whose own repositories no longer exist, so nothing
         ;; could be built from it.
+        ;;
+        ;; Now kotoba.git directly, for format version 2 (kotoba#1471): a
+        ;; certificate counts the votes of one view, so one faulty validator
+        ;; of four can no longer split the other three. Version 1 blocks and
+        ;; logs are refused, so a chain has to start again from genesis under
+        ;; a new CHAIN_ID.
         ;; The candle fold. The terminal draws from the same library, so
         ;; `/candles` and the chart cannot disagree about what a candle is.
         ;; The IPLD layer: canonical DAG-CBOR and CIDv1. Block identity is a
@@ -120,9 +127,12 @@
         ;; amount, quantity or notional past 2^53-1 is refused by `validate`
         ;; with a reason. Before it, JVM and JS replicas could round the same
         ;; sum differently and part at the state root.
+        ;;
+        ;; 5459de0 (main, 2026-12-24): protocol version 5, a market can be
+        ;; halted or have weekly hours (#122). Not active until voted.
         io.github.kotoba-lang/torihiki
         {:git/url "https://github.com/kotoba-lang/torihiki.git"
-         :git/sha "15def5216747e0e7e5c334e2b41c7a6f3790a106"}
+         :git/sha "5459de08f88e38fc137e3569bde19adce33a54bf"}
         io.github.kotoba-lang/bytes
         {:git/url "https://github.com/kotoba-lang/kotoba.git"
          :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"
