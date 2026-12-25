@@ -819,28 +819,39 @@
   [n]
   (str "0x" (.toString (js/Number n) 16)))
 
-(defn- rpc-call
-  "One JSON-RPC request against the exchange.
+;; ── the public methods ──────────────────────────────────────────────────────
+;;
+;; The read surface only, and the methods a caller actually needs to reach the
+;; precompile: what chain this is, how far along it is, and `eth_call`.
+;; `docs/public-rpc.md` is written from this map and a test compares them.
+(def rpc-methods
+  "Every method `/rpc` answers: its name, one line for the document, and what
+  it does with the state, the request id and the params."
+  (array-map
+   "eth_chainId"
+   {:doc "The chain number as a hex quantity."
+    :answer (fn [_ id _] (rpc-result id (hex-quantity evm-chain-id)))}
 
-  The read surface only, and the methods a caller actually needs to reach the
-  precompile: what chain this is, how far along it is, and `eth_call`. A
-  method that is not here answers `method not found` rather than something
-  shaped like a result — a node that invents answers for methods it does not
-  implement is worse than one that admits the gap, because a library will
-  believe it."
-  [state* {:keys [id method params]}]
-  (let [s @state*
-        ex (:machine-state s)]
-    (case method
-      "eth_chainId" (rpc-result id (hex-quantity evm-chain-id))
-      "net_version" (rpc-result id (str evm-chain-id))
-      "eth_blockNumber" (rpc-result id (hex-quantity (r/height s)))
+   "net_version"
+   {:doc "The chain number as decimal text."
+    :answer (fn [_ id _] (rpc-result id (str evm-chain-id)))}
 
-      "eth_getCode"
-      (rpc-result id (str "0x" (get-in ex [:evm (some-> (first params) str/lower) :code] "")))
+   "eth_blockNumber"
+   {:doc "The height of the last final block. There is no block that is not final."
+    :answer (fn [s id _] (rpc-result id (hex-quantity (r/height s))))}
 
-      "eth_call"
-      (let [{:keys [to data]} (first params)
+   "eth_getCode"
+   {:doc "The contract code at an address, `0x` when there is none. Always for the last final block; a block parameter is not read."
+    :answer (fn [s id params]
+              (rpc-result id (str "0x" (get-in (:machine-state s)
+                                               [:evm (some-> (first params) str/lower) :code] ""))))}
+
+   "eth_call"
+   {:doc "Runs a read against the exchange precompile or a contract and changes nothing. Reads `to` and `data` only. An unknown question is error 3, `execution reverted`."
+    :answer
+    (fn [s id params]
+      (let [ex (:machine-state s)
+            {:keys [to data]} (first params)
             to (some-> to str/lower)]
         (if-let [out (or (evm/call ex to data)
                          ;; Deployed bytecode, from CHAIN state — `:evm` is in
@@ -860,14 +871,26 @@
           ;; `torihiki.evm/call` returns nil: an answer of zeroes to a
           ;; question the exchange never understood is indistinguishable from
           ;; a real zero, and the caller has no way to find out which it got.
-          (rpc-error id 3 "execution reverted")))
+          (rpc-error id 3 "execution reverted"))))}
 
-      ;; A balance in wei is not collateral in ticks and pretending otherwise
-      ;; would put a number in front of every wallet that means something
-      ;; else. The precompile is where collateral is read.
-      "eth_getBalance" (rpc-result id "0x0")
+   ;; A balance in wei is not collateral in ticks and pretending otherwise
+   ;; would put a number in front of every wallet that means something
+   ;; else. The precompile is where collateral is read.
+   "eth_getBalance"
+   {:doc "Always `0x0`. The chain has no wei; collateral is read with `eth_call` from the precompile."
+    :answer (fn [_ id _] (rpc-result id "0x0"))}))
 
-      (rpc-error id -32601 (str "method not found: " method)))))
+(defn- rpc-call
+  "One JSON-RPC request against the exchange.
+
+  A method that is not in `rpc-methods` answers `method not found` rather than
+  something shaped like a result — a node that invents answers for methods it
+  does not implement is worse than one that admits the gap, because a library
+  will believe it."
+  [state* {:keys [id method params]}]
+  (if-let [{:keys [answer]} (get rpc-methods method)]
+    (answer @state* id params)
+    (rpc-error id -32601 (str "method not found: " method))))
 
 (declare bridge-signatures duty-status epoch-answer)
 
