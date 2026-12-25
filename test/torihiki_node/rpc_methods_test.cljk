@@ -1,0 +1,60 @@
+(ns torihiki-node.rpc-methods-test
+  "`/rpc` answers exactly the methods of `sa/rpc-methods`, and
+  `docs/public-rpc.md` lists exactly those."
+  (:require ["node:fs" :as fs]
+            ["node:http" :as http]
+            [cljs.test :refer [deftest is testing async]]
+            [torihiki-node.standalone :as sa]))
+
+(def ^:private not-answered
+  "What wallets and libraries ask other nodes for."
+  ["eth_sendRawTransaction" "eth_sendTransaction" "eth_gasPrice" "eth_estimateGas"
+   "eth_feeHistory" "eth_maxPriorityFeePerGas" "eth_getTransactionCount"
+   "eth_getTransactionByHash" "eth_getTransactionReceipt" "eth_getBlockByNumber"
+   "eth_getBlockByHash" "eth_getLogs" "eth_getStorageAt" "eth_getProof" "eth_accounts"
+   "eth_sign" "eth_syncing" "eth_subscribe" "net_listening" "net_peerCount"
+   "web3_clientVersion" "txpool_content" "debug_traceTransaction" "admin_nodeInfo"
+   "personal_unlockAccount" "miner_start" "eth_chainid" "ETH_CHAINID" "" "toString"
+   "constructor" nil])
+
+(defn- ask [port body]
+  (-> (js/fetch (str "http://127.0.0.1:" port "/rpc") #js {:method "POST" :body (js/JSON.stringify (clj->js body))})
+      (.then (fn [r] (.json r)))
+      (.then (fn [j] (js->clj j :keywordize-keys true)))))
+
+(deftest the-node-answers-exactly-the-list
+  (async done
+    (let [srv (http/createServer sa/handle-http)
+          names (vec (keys sa/rpc-methods))
+          request (fn [i m] {:jsonrpc "2.0" :id i :method m
+                             :params [(if (= m "eth_call") {:to "0x01" :data "0x"} "0x01")]})]
+      (.listen srv 0 "127.0.0.1"
+               (fn []
+                 (let [port (.-port (.address srv))]
+                   (-> (js/Promise.all
+                        #js [(ask port (map-indexed request names))
+                             (ask port (map-indexed request not-answered))])
+                       (.then (fn [[known unknown]]
+                                (testing "every listed method is known to the node"
+                                  (is (= (count names) (count known)))
+                                  (is (= (range (count names)) (map :id known)))
+                                  (is (every? #(not= -32601 (get-in % [:error :code])) known)))
+                                (testing "the answers that need no state"
+                                  (let [by (zipmap names known)]
+                                    (is (= "0x539" (:result (by "eth_chainId"))))
+                                    (is (= "1337" (:result (by "net_version"))))
+                                    (is (= "0x" (:result (by "eth_getCode"))))
+                                    (is (= "0x0" (:result (by "eth_getBalance"))))
+                                    (is (= 3 (get-in (by "eth_call") [:error :code])))))
+                                (testing "nothing else is"
+                                  (is (= (count not-answered) (count unknown)))
+                                  (is (every? #(= -32601 (get-in % [:error :code])) unknown)))))
+                       (.catch (fn [e] (is (nil? e) (str e))))
+                       (.finally (fn []
+                                   (.closeAllConnections srv)
+                                   (.close srv (fn [] (done))))))))))))
+
+(deftest the-document-is-the-list
+  (let [text (.readFileSync fs "docs/public-rpc.md" "utf8")
+        rows (->> (re-seq #"(?m)^\| `(\w+)` \| (.+) \|$" text) (mapv (fn [[_ m d]] [m d])))]
+    (is (= (mapv (fn [[m v]] [m (:doc v)]) sa/rpc-methods) rows))))
