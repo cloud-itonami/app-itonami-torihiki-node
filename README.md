@@ -139,6 +139,18 @@ KBB_ENGINE=<org-babashka-nbb>/cli.js CP="$(kbb --backend sci script/nbb-classpat
   node script/local-cluster.mts --height 60
 ```
 
+Two drills on five loopback nodes with throwaway keys (same `KBB_ENGINE` and `CP`):
+
+```bash
+node script/devnet-drill.mts script/epoch_e2e.cljk                         # w5 joins, w4 leaves, no stop
+node script/devnet-drill.mts script/penalty_e2e.cljk --epoch-length 1200   # w4 votes twice: its bond and its seat are gone
+```
+
+Consensus is inga format version 2: a certificate counts the votes of one view, and a chain that
+started on version 1 cannot be continued. Start it again from genesis with a new `CHAIN_ID` and an
+empty `DATA_DIR`; `resume` refuses the old log. The set cannot shrink below four, so a validator that
+is removed needs a replacement standing ready.
+
 A real set is placed with `deploy/` — see `deploy/README.md`.
 
 ## Validator duties (standalone)

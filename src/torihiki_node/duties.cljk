@@ -33,8 +33,9 @@
   credited (#42), and every fill is settled however many the block made
   (#43).
   4: a spot reservation is exactly what the account's resting orders back
-  (#47)."
-  4)
+  (#47).
+  5: a market can be halted or have weekly hours (`torihiki.session`, #122)."
+  5)
 
 (defn halt-reason
   "Why this binary must stop following `ex`, or nil.

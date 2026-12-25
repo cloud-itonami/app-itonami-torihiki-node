@@ -4,6 +4,7 @@
             ["node:net" :as net]
             [cljs.test :refer [deftest is testing async]]
             [kotoba.lang.text :as str]
+            [torihiki-node.mempool :as mempool]
             [torihiki-node.standalone :as sa]))
 
 (defn- with-server
@@ -53,13 +54,13 @@
       (fn [port]
         (-> (js/Promise.all
              #js [(post port "/tx" (apply str (repeat 1000000 "x")))
-                  (post port "/tx" (apply str (repeat 513 "x")))
+                  (post port "/tx" (apply str (repeat (inc mempool/max-body) "x")))
                   (post port "/rpc" (apply str (repeat 1000000 "x")))
                   (post port "/rpc" "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_chainId\"}")])
             (.then (fn [rs]
-                     (let [[tx tx-513 rpc ok] (vec rs)]
+                     (let [[tx tx-over rpc ok] (vec rs)]
                        (is (= 413 (first tx)))
-                       (is (= 413 (first tx-513)) "the mempool's own cap still holds")
+                       (is (= 413 (first tx-over)) "the mempool's own cap still holds")
                        (is (= 413 (first rpc)))
                        (is (= 200 (first ok)))
                        (is (str/includes? (second ok) "0x539")))))))

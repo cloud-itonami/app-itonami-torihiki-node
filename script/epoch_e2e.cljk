@@ -69,12 +69,12 @@
         ;; A node that missed the boundary catches up from its peers; give it
         ;; the time that takes before judging progress.
         _ (wait 30000)
-        ;; ENGINE heights (segment base + inga height): with short epochs
-        ;; another boundary can pass inside the window, and inga's heights
-        ;; start again at 0 in every segment.
+        ;; ENGINE heights: with short epochs another boundary can pass inside
+        ;; the window, and inga's heights start again at 0 in every segment.
+        ;; Taken from one answer: a base read separately can belong to the
+        ;; segment after the one the height was read in.
         engine (fn [] (p/all (for [w (keys nodes)]
-                               (p/let [hd (GET w "/head") du (GET w "/duties")]
-                                 (assoc hd :engine (+ (:height hd 0) (get-in du [:segment :base] 0)))))))
+                               (p/let [hd (GET w "/head")] (assoc hd :engine (:engine-height hd 0))))))
         h1 (engine)
         _ (wait 10000)
         h2 (engine)
@@ -84,7 +84,12 @@
         ;; Near the tip: a resumed or caught-up replica keeps only a tail of
         ;; its chain, and a height it does not hold answers null, which is
         ;; absence, not disagreement.
-        common (- (apply min (map :height h2)) 3)
+        ;; Hashes are compared inside one segment, so just after a boundary
+        ;; there is nothing to compare yet.
+        h3 (p/loop [i 0]
+             (p/let [h (engine)]
+               (if (or (> (apply min (map :height h)) 10) (> i 60)) h (p/do (wait 1000) (p/recur (inc i))))))
+        common (- (apply min (map :height h3)) 3)
         answers (p/all (for [w (keys nodes)] (GET w (str "/hash-at?h=" common))))
         hashes (keep :hash answers)
         _ (println "  hashes at" common ":" (count hashes) "reported," (count (set hashes)) "distinct")]
