@@ -139,11 +139,12 @@ KBB_ENGINE=<org-babashka-nbb>/cli.js CP="$(kbb --backend sci script/nbb-classpat
   node script/local-cluster.mts --height 60
 ```
 
-Two drills on five loopback nodes with throwaway keys (same `KBB_ENGINE` and `CP`):
+Three drills on five loopback nodes with throwaway keys (same `KBB_ENGINE` and `CP`):
 
 ```bash
 node script/devnet-drill.mts script/epoch_e2e.cljk                         # w5 joins, w4 leaves, no stop
 node script/devnet-drill.mts script/penalty_e2e.cljk --epoch-length 1200   # w4 votes twice: its bond and its seat are gone
+node script/devnet-drill.mts script/corporate_e2e.cljk --epoch-length 5000 --notice 40 --listing-authority w1   # version 6: halt, dividend, split
 ```
 
 Consensus is inga format version 2: a certificate counts the votes of one view, and a chain that
@@ -163,6 +164,7 @@ decides what the set agrees on. `GET /duties` reports all of them.
 |---|---|
 | `CHAIN_VALIDATORS=1` (+ `EPOCH_LENGTH`, `MIN_STAKE`) | genesis with the validator set, oracle and upgrades as chain state (a new chain — give it its own `CHAIN_ID`) |
 | `PROTOCOL_NOTICE` (with `CHAIN_VALIDATORS`) | blocks between an upgrade passing and its height (default 10000). Genesis: under the state root, the same on every node, never changed for an existing chain — set `GENESIS_ROOT` to catch a mismatch. For a devnet that exercises an upgrade (`script/upgrade_e2e.cljk`) |
+| `LISTING_AUTHORITY` | the member of `WITNESSES` that may list and halt markets, set their hours and interest, and send dividends and splits; it is then also the only one that can credit a deposit. Unset, nobody can. Genesis, like the notice |
 | always, with a set | proofs of equivocation inga holds are submitted as `:equivocation-evidence` |
 | always | a chain that voted past `duties/max-protocol` HALTS this binary (`/duties :halted`) |
 | `BRIDGE_CONTRACT`, `BRIDGE_EVM_CHAIN_ID`, `BRIDGE_ASSET` | bridge mode at genesis |

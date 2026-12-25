@@ -132,7 +132,7 @@
         ;; halted or have weekly hours (#122). Not active until voted.
         io.github.kotoba-lang/torihiki
         {:git/url "https://github.com/kotoba-lang/torihiki.git"
-         :git/sha "5459de08f88e38fc137e3569bde19adce33a54bf"}
+         :git/sha "61750096b0f3e8ec33df86971588144035188529"}
         io.github.kotoba-lang/bytes
         {:git/url "https://github.com/kotoba-lang/kotoba.git"
          :git/sha "b94158fd48ec541b70d3c455912a06f407537ddc"

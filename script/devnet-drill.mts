@@ -3,6 +3,7 @@
 //   KBB_ENGINE=<org-babashka-nbb>/cli.js CP="$(kbb --backend sci script/nbb-classpath.cljk)" \
 //     node script/devnet-drill.mts script/epoch_e2e.cljk   [--epoch-length 300] [--base-port 21600]
 //     node script/devnet-drill.mts script/penalty_e2e.cljk  --epoch-length 1200
+//     node script/devnet-drill.mts script/corporate_e2e.cljk --epoch-length 5000 --notice 40 --listing-authority w1
 //
 // The keys are derived from the chain id, so the drill can sign as every validator. That is only for a
 // throwaway chain: a new chain id, a temporary directory and loopback addresses every time.
@@ -14,7 +15,7 @@ import { parseArgs } from "node:util";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { "epoch-length": { type: "string", default: "300" }, "base-port": { type: "string", default: "21600" } },
+  options: { "epoch-length": { type: "string", default: "300" }, "base-port": { type: "string", default: "21600" }, notice: { type: "string" }, "listing-authority": { type: "string" } },
 });
 const [drill] = positionals;
 const { KBB_ENGINE: engine, CP: classpath, PATH, HOME } = process.env;
@@ -25,7 +26,8 @@ const chainId = `torihiki-drill-${Date.now()}`;
 const dir = mkdtempSync(join(tmpdir(), "torihiki-drill-"));
 const ws = names.map((name, i) => `${name}@ws://127.0.0.1:${basePort + i}`).join(",");
 const http = names.map((name, i) => `${name}@http://127.0.0.1:${basePort + 100 + i}`).join(",");
-const chain = { PATH, HOME, CHAIN_ID: chainId, EPOCH_LENGTH: values["epoch-length"] };
+const chain = { PATH, HOME, CHAIN_ID: chainId, EPOCH_LENGTH: values["epoch-length"],
+  ...(values.notice ? { PROTOCOL_NOTICE: values.notice } : {}), ...(values["listing-authority"] ? { LISTING_AUTHORITY: values["listing-authority"] } : {}) };
 
 const children = names.map((name, i) => {
   mkdirSync(join(dir, name));

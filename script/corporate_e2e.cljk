@@ -1,0 +1,124 @@
+;; Version 6 on a local devnet (`torihiki.corporate`), keys derived from the
+;; chain id as in penalty_e2e:
+;;
+;;   the operators vote version 6 in; w2 buys from w3
+;;   -> control: a dividend while the market trades is refused
+;;   -> w1, the listing authority, halts the market: an order is refused
+;;   -> a dividend goes from the short to the long
+;;   -> a 2-for-1 split moves both positions into a new market
+;;   -> the new market trades and the positions close there
+;;   -> every node has the same state root at a height after all of it
+(ns corporate-e2e
+  (:require ["node:crypto" :as nc]
+            [kotoba.lang.text :as str]
+            [kotoba.bytes.sha256 :as sha]
+            [promesa.core :as p]
+            [torihiki.address :as addr]
+            [torihiki.auth :as auth]
+            [torihiki.clearing :as cl]))
+
+(defn- env [k] (or (aget js/process.env k) (throw (js/Error. (str "set " k)))))
+(def chain-id (env "CHAIN_ID"))
+(def notice (js/parseInt (env "PROTOCOL_NOTICE") 10))
+(def nodes (into (sorted-map) (for [p (str/split (env "NODES") #",")
+                                    :let [[w u] (str/split p #"@" 2)]] [w u])))
+(def ^:private pkcs8 (js/Buffer.from "302e020100300506032b657004220420" "hex"))
+(defn- keypair [w]
+  (let [sk (nc/createPrivateKey #js {:key (js/Buffer.concat #js [pkcs8 (js/Buffer.from (sha/sha256-hex (str chain-id "/" w)) "hex")])
+                                     :format "der" :type "pkcs8"})]
+    {:sk sk :pub (.toString (.export (nc/createPublicKey sk) #js {:format "der" :type "spki"}) "base64")}))
+(defn- account [w] (addr/derive (:pub (keypair w))))
+(defn- wait [ms] (p/create (fn [r _] (js/setTimeout r ms))))
+(defn- fail! [what] (println "FAIL:" what) (js/process.exit 1))
+(defn- GET [w path]
+  (-> (js/fetch (str (get nodes w) path) #js {:signal (js/AbortSignal.timeout 5000)}) (.then #(.json %))
+      (.then #(js->clj % :keywordize-keys true)) (.catch (fn [_] nil))))
+(defn- until [ms f]
+  (p/loop [left ms]
+    (p/let [ok (f)]
+      (if (or ok (neg? left)) ok (p/do (wait 250) (p/recur (- left 250)))))))
+
+(defn- run!
+  "Send `t` as `w` and wait until it is final: \"applied\", or why it was refused."
+  [w t]
+  (let [{:keys [sk pub]} (keypair w) a (account w) t (assoc t :account a)]
+    (p/let [acct (GET "w1" (str "/account?a=" a))
+            n (:next-nonce acct 1)
+            sig (.toString (nc/sign nil (js/Buffer.from (auth/signing-payload chain-id a n t) "utf8") sk) "base64")
+            _ (js/fetch (str (get nodes "w1") "/tx")
+                        #js {:method "POST" :body (js/JSON.stringify (clj->js {:tx t :account a :nonce n :pubkey pub :sig sig}))})
+            o (until 30000 (fn [] (p/let [o (GET "w1" (str "/tx-status?sig=" (js/encodeURIComponent sig)))] (when (:final o) o))))]
+      (if (= "applied" (:status o)) "applied" (or (:reason o) (str "not final: " (pr-str o)))))))
+(defn- expect! [what want got]
+  (println " " what "->" got)
+  (when-not (= want got) (fail! (str what ": expected " want ", got " got))))
+
+(def spec (-> (cl/market {:id 1 :max-leverage 40 :tick 10 :lot 1})
+              (assoc :taker-fee-rate 350000 :maker-fee-rate 100000 :symbol "BTC-PERP-2" :status "halted")
+              (dissoc :id)))
+(defn- order [market side level qty] {:tx :order :market market :side side :level level :qty qty :flags 0})
+(defn- traders [node]
+  (p/let [xs (p/all (for [w ["w2" "w3"]] (GET node (str "/account?a=" (account w)))))]
+    (zipmap ["w2" "w3"] xs)))
+(defn- cash [m] (mapv #(:collateral (get m %)) ["w2" "w3"]))
+
+(p/let [_ (p/loop [[w & more] ["w2" "w3"]]
+            (when w (p/let [r (run! "w1" {:tx :deposit :credit (account w) :amount 1000000})]
+                      (expect! (str "deposit for " w) "applied" r) (p/recur more))))
+        head (GET "w1" "/head")
+        r (run! "w1" {:tx :upgrade-propose :version 6 :activation (+ (:engine-height head) notice 400)})
+        _ (expect! "propose version 6" "applied" r)
+        d (GET "w1" "/duties")
+        votes (p/all (for [w ["w2" "w3"]] (run! w {:tx :upgrade-vote :proposal (:protocol-last-proposal d)})))
+        _ (expect! "votes" ["applied" "applied"] votes)
+        on (until 120000 (fn [] (p/let [d (GET "w1" "/duties")] (= 6 (:protocol-version d)))))
+        _ (expect! "version 6 is active" true (boolean on))
+
+        a (run! "w2" (order 1 0 1000 100))
+        b (run! "w3" (order 1 1 1000 100))
+        _ (expect! "w2 buys 100 from w3" ["applied" "applied"] [a b])
+        r (run! "w1" {:tx :dividend :market 1 :amount 5})
+        _ (expect! "control: a dividend while the market trades" "market-open" r)
+        r (run! "w1" {:tx :amend-market :market 1 :spec {:status "halted"}})
+        _ (expect! "halt" "applied" r)
+        r (run! "w2" (order 1 0 990 1))
+        _ (expect! "an order in the halt" "market-closed" r)
+        before (traders "w1")
+        r (run! "w1" {:tx :dividend :market 1 :amount 5})
+        _ (expect! "dividend of 5" "applied" r)
+        after (traders "w1")
+        _ (expect! "paid to the long, by the short" [500 -500] (mapv - (cash after) (cash before)))
+
+        r (run! "w1" {:tx :list-market :market 3 :spec spec :book-opts {:n-levels 65536 :cap 16384 :ev-cap 8192}})
+        _ (expect! "list the new market" "applied" r)
+        rs (p/all (for [w ["w1" "w2" "w3"]] (run! w {:tx :oracle-submit :market 3 :price 500})))
+        _ (expect! "three validators price it at half" ["applied" "applied" "applied"] rs)
+        ;; Fresh, or nobody would ever be liquidated in it.
+        m (GET "w1" "/market?id=3")
+        _ (expect! "its mark, and whether the price is stale" [500 false] [(:mark m) (:oracle-stale m)])
+        r (run! "w1" {:tx :split-market :market 1 :into 3 :ratio 2})
+        _ (expect! "split 2 for 1" "applied" r)
+        r (run! "w1" {:tx :amend-market :market 3 :spec {:status "trading"}})
+        _ (expect! "open the new market" "applied" r)
+        a (run! "w2" (order 3 1 500 200))
+        b (run! "w3" (order 3 0 500 200))
+        _ (expect! "both close 200 in it" ["applied" "applied"] [a b])
+        done (traders "w1")
+        _ (println "  positions left:" (pr-str (mapv #(:positions (get done %)) ["w2" "w3"])))
+        r (run! "w1" {:tx :amend-market :market 1 :spec {:status "trading"}})
+        _ (expect! "the old market cannot open again" "unknown-market" r)
+
+        head (GET "w1" "/head")
+        h (:engine-height head)
+        roots (until 60000 (fn []
+                             (p/let [new (GET "w1" "/root")
+                                     rs (when (> (:height new 0) h)
+                                          (p/all (for [w (keys nodes)] (GET w (str "/root?h=" (:height new))))))]
+                               (when (and rs (every? :root rs)) rs))))
+        _ (when-not roots (fail! "no state root of every node after the split"))
+        all (p/all (for [w (keys nodes)] (traders w)))]
+  (println "  state roots at" (:height (first roots)) (pr-str (mapv #(subs (:root %) 0 16) roots)))
+  (cond
+    (not (apply = (map :root roots))) (fail! "the nodes disagree about the state")
+    (not (apply = (map cash all))) (fail! "the nodes disagree about the balances")
+    :else (println "PASS: halt, dividend and split under version 6;" (count roots) "nodes with one state root")))

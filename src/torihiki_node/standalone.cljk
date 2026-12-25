@@ -359,10 +359,20 @@
                 :protocol (cond-> {}
                             (env "PROTOCOL_NOTICE" nil)
                             (assoc :notice (js/parseInt (env "PROTOCOL_NOTICE" "") 10))))
+         ;; Who may list a market, halt it, set its hours and act for a
+         ;; corporate event: a member of the set, by name. Only this account can
+         ;; then credit a deposit. Without it nobody can do any of these.
+         (env "LISTING_AUTHORITY" nil)
+         (assoc :bridge-authority (addr/derive (pub-of (env "LISTING_AUTHORITY" nil))))
          (and (env "CHAIN_VALIDATORS" nil) (env "BRIDGE_CONTRACT" nil))
          (assoc :bridge {:contract (str/lower (env "BRIDGE_CONTRACT" ""))
                          :evm-chain-id (js/parseInt (env "BRIDGE_EVM_CHAIN_ID" "0") 10)
                          :asset (env "BRIDGE_ASSET" "USDC")})))
+      ;; The engine counts `:max-age` in the unit of the block's `:ts`, and here
+      ;; that is milliseconds: its default of 60 made every price stale before
+      ;; the next validator had spoken, and on a stale price nobody is
+      ;; liquidated. A minute, twelve times what a validator waits to publish.
+      (assoc-in [:oracle-params :max-age] 60000)
       (as-> ex (reduce (fn [e m] (st/apply-tx e {:tx :oracle :market (:id m) :price 1000}))
                        ex markets))))
 
@@ -2092,6 +2102,9 @@
     ;; activation block.
     (and (env "PROTOCOL_NOTICE" nil) (not (re-matches #"[1-9][0-9]*" (env "PROTOCOL_NOTICE" ""))))
     (conj "PROTOCOL_NOTICE must be a positive integer")
+
+    (and (env "LISTING_AUTHORITY" nil) (not (some #{(env "LISTING_AUTHORITY" nil)} witnesses)))
+    (conj "LISTING_AUTHORITY must name one of WITNESSES")
 
     (and (env "BRIDGE_CONTRACT" nil)
          (not (re-matches #"0x[0-9a-fA-F]{40}" (env "BRIDGE_CONTRACT" ""))))
