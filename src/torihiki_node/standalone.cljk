@@ -359,6 +359,11 @@
                 :protocol (cond-> {}
                             (env "PROTOCOL_NOTICE" nil)
                             (assoc :notice (js/parseInt (env "PROTOCOL_NOTICE" "") 10))))
+         ;; Who may list a market, halt it, set its hours and act for a
+         ;; corporate event: a member of the set, by name. Only this account can
+         ;; then credit a deposit. Without it nobody can do any of these.
+         (env "LISTING_AUTHORITY" nil)
+         (assoc :bridge-authority (addr/derive (pub-of (env "LISTING_AUTHORITY" nil))))
          (and (env "CHAIN_VALIDATORS" nil) (env "BRIDGE_CONTRACT" nil))
          (assoc :bridge {:contract (str/lower (env "BRIDGE_CONTRACT" ""))
                          :evm-chain-id (js/parseInt (env "BRIDGE_EVM_CHAIN_ID" "0") 10)
@@ -2069,6 +2074,9 @@
     ;; activation block.
     (and (env "PROTOCOL_NOTICE" nil) (not (re-matches #"[1-9][0-9]*" (env "PROTOCOL_NOTICE" ""))))
     (conj "PROTOCOL_NOTICE must be a positive integer")
+
+    (and (env "LISTING_AUTHORITY" nil) (not (some #{(env "LISTING_AUTHORITY" nil)} witnesses)))
+    (conj "LISTING_AUTHORITY must name one of WITNESSES")
 
     (and (env "BRIDGE_CONTRACT" nil)
          (not (re-matches #"0x[0-9a-fA-F]{40}" (env "BRIDGE_CONTRACT" ""))))

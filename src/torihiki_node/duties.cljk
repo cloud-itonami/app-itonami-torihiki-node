@@ -34,8 +34,9 @@
   (#43).
   4: a spot reservation is exactly what the account's resting orders back
   (#47).
-  5: a market can be halted or have weekly hours (`torihiki.session`, #122)."
-  5)
+  5: a market can be halted or have weekly hours (`torihiki.session`, #122).
+  6: an hourly interest rate, dividends and splits (`torihiki.corporate`, #123)."
+  6)
 
 (defn halt-reason
   "Why this binary must stop following `ex`, or nil.
