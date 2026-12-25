@@ -93,6 +93,9 @@
         _ (expect! "list the new market" "applied" r)
         rs (p/all (for [w ["w1" "w2" "w3"]] (run! w {:tx :oracle-submit :market 3 :price 500})))
         _ (expect! "three validators price it at half" ["applied" "applied" "applied"] rs)
+        ;; Fresh, or nobody would ever be liquidated in it.
+        m (GET "w1" "/market?id=3")
+        _ (expect! "its mark, and whether the price is stale" [500 false] [(:mark m) (:oracle-stale m)])
         r (run! "w1" {:tx :split-market :market 1 :into 3 :ratio 2})
         _ (expect! "split 2 for 1" "applied" r)
         r (run! "w1" {:tx :amend-market :market 3 :spec {:status "trading"}})

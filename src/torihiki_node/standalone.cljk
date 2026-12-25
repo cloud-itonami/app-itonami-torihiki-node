@@ -368,6 +368,11 @@
          (assoc :bridge {:contract (str/lower (env "BRIDGE_CONTRACT" ""))
                          :evm-chain-id (js/parseInt (env "BRIDGE_EVM_CHAIN_ID" "0") 10)
                          :asset (env "BRIDGE_ASSET" "USDC")})))
+      ;; The engine counts `:max-age` in the unit of the block's `:ts`, and here
+      ;; that is milliseconds: its default of 60 made every price stale before
+      ;; the next validator had spoken, and on a stale price nobody is
+      ;; liquidated. A minute, twelve times what a validator waits to publish.
+      (assoc-in [:oracle-params :max-age] 60000)
       (as-> ex (reduce (fn [e m] (st/apply-tx e {:tx :oracle :market (:id m) :price 1000}))
                        ex markets))))
 
