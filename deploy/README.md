@@ -47,7 +47,7 @@ useradd -r -s /usr/sbin/nologin torihiki
 # The engine, at a fixed commit. Not `npx kbb` or `npm i -g kbb`: that name on
 # npm belongs to an unrelated package.
 git clone https://github.com/kotoba-lang/org-babashka-nbb /opt/torihiki-engine
-cd /opt/torihiki-engine && git checkout --detach 1675e6aab65d5a99e37840cc5012bc2eca6f4a07
+cd /opt/torihiki-engine && git checkout --detach 5a420c17fa544a6d1e4305a58d7121237353a38e
 npm install --omit=dev --ignore-scripts
 
 # The node and its pinned sources. KOTOBA_CHECKOUTS holds clones of
